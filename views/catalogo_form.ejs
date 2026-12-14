@@ -79,12 +79,13 @@
         <% if (modelo && modelo.foto) { %>
           <img src="/fotos/<%= modelo.foto %>" alt="">
         <% } else { %>
-          <span>Toca para elegir foto<br><span class="tiny muted">se toma desde la cámara en el celular</span></span>
+          <span>Toca para elegir foto<br><span class="tiny muted">desde la cámara o la galería</span></span>
         <% } %>
       </label>
-      <input type="file" id="foto" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="foto" accept="image/*" class="hidden">
       <div class="flex gap-s" style="margin-top:12px">
         <button class="btn ghost sm" id="tomar" type="button">📷 Tomar foto</button>
+        <button class="btn ghost sm" id="galeria" type="button">🖼 Galería</button>
         <button class="btn ghost sm" id="quitar-foto" type="button">Quitar</button>
       </div>
       <p class="tiny muted" style="margin-top:10px">La imagen se reduce automáticamente antes de guardarse.</p>
@@ -128,8 +129,10 @@
 
   /* Foto */
   const inputFoto = $('foto');
-  $('tomar').onclick = () => inputFoto.click();
-  $('prev').onclick = () => inputFoto.click();
+  // "Tomar foto" abre la cámara; "Galería" y la vista previa dejan elegir libre
+  $('tomar').onclick = () => { inputFoto.setAttribute('capture', 'environment'); inputFoto.click(); };
+  $('galeria').onclick = () => { inputFoto.removeAttribute('capture'); inputFoto.click(); };
+  $('prev').onclick = () => { inputFoto.removeAttribute('capture'); inputFoto.click(); };
   inputFoto.onchange = async () => {
     try {
       fotoNueva = await leerFoto(inputFoto, 900, 0.78);

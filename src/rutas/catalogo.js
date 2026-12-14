@@ -29,7 +29,9 @@ router.get('/catalogo', async (req, res) => {
   }
   sql += ' ORDER BY nombre';
   const modelos = (await all(sql, ...params)).map(filaModelo);
-  const totalValor = modelos.reduce((a, m) => a + m.costo * m.stock, 0);
+  // El valor del inventario cuenta TODOS los modelos activos (no solo los filtrados)
+  const todos = await all('SELECT precio, stock FROM modelos WHERE activo = 1');
+  const totalValor = todos.reduce((a, m) => a + (Number(m.precio) || 0) * (Number(m.stock) || 0), 0);
   await render(req, res, 'catalogo', {
     titulo: 'Catálogo', activo: 'catalogo', modelos, q, filtro, cat,
     cats: cats.map(c => c.categoria), totalValor, cfg: await cfgTodo(),

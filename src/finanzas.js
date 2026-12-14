@@ -43,7 +43,8 @@ async function resumenPeriodo(desde, hasta) {
 async function posicion() {
   const cap = await get(`
     SELECT IFNULL(SUM(CASE WHEN tipo='aporte' THEN monto ELSE -monto END),0) AS capital FROM capital`) || {};
-  const inv = await get(`SELECT IFNULL(SUM(stock * costo),0) AS valor, IFNULL(SUM(stock),0) AS und
+  // Inventario valorado a precio de venta (lo que vale la mercancía si se vende)
+  const inv = await get(`SELECT IFNULL(SUM(stock * precio),0) AS valor, IFNULL(SUM(stock),0) AS und
                    FROM modelos WHERE activo = 1`) || {};
   const cobrado = await get(`SELECT IFNULL(SUM(total),0) AS t FROM ventas WHERE estado='pagada'`) || {};
   const comprado = await get(`SELECT IFNULL(SUM(total),0) AS t FROM compras`) || {};
@@ -115,7 +116,8 @@ async function inventario() {
   const filas = await all(`
     SELECT id, sku, nombre, color, tallas, precio, costo, stock, stock_min
     FROM modelos WHERE activo = 1 ORDER BY nombre`);
-  return filas.map(r => ({ ...r, costo: n(r.costo), stock: n(r.stock), valor: n(r.costo) * n(r.stock) }));
+  // valor = precio de venta × stock (costo queda solo para el CMV)
+  return filas.map(r => ({ ...r, costo: n(r.costo), stock: n(r.stock), valor: n(r.precio) * n(r.stock) }));
 }
 
 /* Movimientos recientes (ventas, compras, gastos) para el panel */

@@ -284,7 +284,7 @@ table.tbl tr.total-row td{border-top:2px solid var(--ink);font-weight:700;border
   .carrito{position:static}
 }
 @media (max-width:860px){
-  body{padding-left:0;padding-bottom:74px}
+  body{padding-left:0;padding-bottom:74px;font-size:16px}
   .sidebar{display:none}
   .main{padding:16px 14px 40px}
   .g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}
@@ -298,12 +298,21 @@ table.tbl tr.total-row td{border-top:2px solid var(--ink);font-weight:700;border
   }
   .bottom-nav a{
     flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
-    padding:6px 2px;border-radius:10px;color:var(--muted);font-size:10.5px;font-weight:600;
+    padding:8px 2px;border-radius:10px;color:var(--muted);font-size:11.5px;font-weight:600;
   }
-  .bottom-nav a .ic{width:21px;height:21px}
+  .bottom-nav a .ic{width:23px;height:23px}
   .bottom-nav a.on{color:var(--ink)}
-  .btn{padding:12px 16px}
-  .kpi .vl{font-size:20px}
+  .btn{padding:12px 16px;min-height:44px;font-size:14px}
+  .btn.sm{min-height:38px;padding:9px 14px}
+  .kpi .vl{font-size:23px}
+  .kpi .et{font-size:13px}
+  .input,select.input,textarea.input{font-size:16px}
+  .field label{font-size:13px}
+  table.tbl{font-size:14px}
+  table.tbl th,table.tbl td{padding:10px 12px}
+  .tabs a{padding:10px 15px;font-size:14px}
+  .tiny{font-size:12.5px}
+  .model-card .pr{font-size:17px}
   .res-lista{max-height:none}
   .carrito .items{max-height:none}
 }
@@ -312,7 +321,7 @@ table.tbl tr.total-row td{border-top:2px solid var(--ink);font-weight:700;border
   .grid.dos{grid-template-columns:repeat(2,1fr)}
   .row{flex-direction:column;gap:0}
   .tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
-  .cards-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+  .cards-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:11px}
 }
 
 /* ---------- Recibo ---------- */

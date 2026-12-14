@@ -80,30 +80,34 @@ async function recibo(venta, items, cfg) {
   });
   y += 30 * Math.ceil(datos.length / 2) + 16;
 
-  // Tabla
+  // Tabla (columnas con anclas fijas y espacio entre ellas: nada se solapa)
   doc.rect(x, y, ancho, 22).fill(CLARO);
   doc.fillColor(GRIS).font('Helvetica-Bold').fontSize(7.5);
-  const cDesc = x + 10, cCant = x + ancho - 205, cUnit = x + ancho - 120, cTot = der - 10;
-  doc.text('PRENDA', cDesc, y + 7, { width: 180 });
-  doc.text('CANT.', cCant, y + 7, { width: 55, align: 'right' });
-  doc.text('VR. UNITARIO', cUnit, y + 7, { width: 100, align: 'right' });
-  doc.text('VR. TOTAL', cTot - 100, y + 7, { width: 100, align: 'right' });
+  const descW = ancho - 315;              // Prenda: de x+10 hasta der-305
+  const cDesc = x + 10;
+  const cCant = der - 290;                // CANT.: caja de 50  → termina en der-240
+  const cUnit = der - 220;                // VR. UNITARIO: caja de 95 → termina en der-125
+  const cTot = der - 105;                 // VR. TOTAL: caja de 95 → termina en der-10
+  doc.text('PRENDA', cDesc, y + 7, { width: descW });
+  doc.text('CANT.', cCant, y + 7, { width: 50, align: 'right' });
+  doc.text('VR. UNITARIO', cUnit, y + 7, { width: 95, align: 'right' });
+  doc.text('VR. TOTAL', cTot, y + 7, { width: 95, align: 'right' });
   y += 34;
 
   doc.font('Helvetica').fillColor(TINTA).fontSize(9.5);
   items.forEach(it => {
     if (y > 700) { doc.addPage(); y = 60; }
     doc.font('Helvetica-Bold').fontSize(9.5)
-      .text(it.descripcion || 'Prenda', cDesc, y, { width: 185 });
+      .text(it.descripcion || 'Prenda', cDesc, y, { width: descW });
     const extra = [it.talla && 'Talla ' + it.talla, it.color].filter(Boolean).join(' · ');
     if (extra) {
       doc.font('Helvetica').fillColor(GRIS).fontSize(8)
-        .text(extra, cDesc, y + 12, { width: 185 });
+        .text(extra, cDesc, y + 12, { width: descW });
     }
     doc.fillColor(TINTA).font('Helvetica').fontSize(9.5);
-    doc.text(String(it.cantidad), cCant, y, { width: 55, align: 'right' });
-    doc.text(moneyPlain(it.precio_unit), cUnit, y, { width: 100, align: 'right' });
-    doc.font('Helvetica-Bold').text(moneyPlain(it.importe), cTot - 100, y, { width: 100, align: 'right' });
+    doc.text(String(it.cantidad), cCant, y, { width: 50, align: 'right' });
+    doc.text(moneyPlain(it.precio_unit), cUnit, y, { width: 95, align: 'right' });
+    doc.font('Helvetica-Bold').text(moneyPlain(it.importe), cTot, y, { width: 95, align: 'right' });
     doc.font('Helvetica');
     y += Math.max(26, (extra ? 26 : 20));
     linea(doc, x, y - 8, der);
