@@ -1,0 +1,22 @@
+# Archivo de configuración de Render (https://render.com)
+# Lo usa Render para crear el servicio automáticamente desde tu repositorio.
+services:
+  - type: web
+    name: tienda-ropa
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: COOKIE_SEGURA
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      # DATABASE_URL (de Neon) y URL_PUBLICA se pegan en el panel de Render
+      - key: DATABASE_URL
+        sync: false
+      - key: URL_PUBLICA
+        sync: false

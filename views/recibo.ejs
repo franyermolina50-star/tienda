@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14151a">
+<title>Recibo No. <%= String(venta.numero).padStart(5, '0') %> · <%= cfg.nombre_tienda %></title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body style="padding-left:0;background:var(--bg)">
+
+<div class="main recibo-wrap" style="padding-top:22px">
+
+  <div class="acciones no-print" style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px">
+    <a class="btn ghost" href="/ventas/<%= venta.id %>">← Volver</a>
+    <button class="btn ghost" id="btn-pdf">Descargar PDF</button>
+    <button class="btn ghost" id="btn-share">Compartir PDF</button>
+    <button class="btn ghost" id="btn-wa">WhatsApp</button>
+    <button class="btn" id="btn-print" style="margin-left:auto">Imprimir</button>
+  </div>
+
+  <div class="recibo">
+    <div class="r-head">
+      <div class="flex gap-s" style="align-items:flex-start">
+        <div class="lg"><% if (cfg.logo) { %><img src="/fotos/<%= cfg.logo %>" alt=""><% } else { %>T<% } %></div>
+        <div>
+          <h2><%= cfg.nombre_tienda %></h2>
+          <div class="dat">
+            <% if (cfg.lema) { %><%= cfg.lema %><br><% } %>
+            <% if (cfg.direccion) { %><%= cfg.direccion %><br><% } %>
+            <% if (cfg.telefono) { %>Tel. <%= cfg.telefono %><br><% } %>
+            <% if (cfg.nit) { %>NIT <%= cfg.nit %><% } %>
+          </div>
+        </div>
+      </div>
+      <div class="r-num">
+        <div class="lb">RECIBO DE VENTA</div>
+        <div class="no">No. <%= String(venta.numero).padStart(5, '0') %></div>
+        <div class="tiny muted" style="margin-top:3px"><%= fecha_largo %> · <%= hora %></div>
+      </div>
+    </div>
+
+    <div class="r-meta">
+      <div><div class="k">Cliente</div><div class="v"><%= venta.cliente || 'Cliente final' %></div></div>
+      <div><div class="k">Teléfono</div><div class="v"><%= venta.telefono || '—' %></div></div>
+      <div><div class="k">Método de pago</div><div class="v"><%= venta.metodo_pago %></div></div>
+      <div><div class="k">Estado</div><div class="v"><%= venta.estado === 'pagada' ? 'Pagada' : 'Anulada' %></div></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Prenda</th>
+          <th class="r">Cant.</th>
+          <th class="r">Vr. unitario</th>
+          <th class="r">Vr. total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% items.forEach(function(i){ %>
+          <tr>
+            <td>
+              <b><%= i.descripcion %></b>
+              <div class="d2"><%= [i.talla && 'Talla ' + i.talla, i.color].filter(Boolean).join(' · ') %></div>
+            </td>
+            <td class="r"><%= i.cantidad %></td>
+            <td class="r"><%= money(i.precio_unit) %></td>
+            <td class="r"><b><%= money(i.importe) %></b></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <div class="r-tot">
+      <div class="ln"><span>Subtotal</span><span><%= money(venta.subtotal) %></span></div>
+      <% if (venta.descuento > 0) { %>
+        <div class="ln"><span>Descuento</span><span>− <%= money(venta.descuento) %></span></div>
+      <% } %>
+      <div class="ln g"><span>TOTAL</span><span><%= money(venta.total) %></span></div>
+    </div>
+
+    <% if (venta.notas) { %>
+      <div style="margin-top:22px">
+        <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.06em;font-weight:700">Notas</div>
+        <div style="font-size:13px;margin-top:4px"><%= venta.notas %></div>
+      </div>
+    <% } %>
+
+    <div class="r-foot">
+      <%= cfg.pie_recibo %>
+      <br>Recibo generado el <%= fecha_largo %> · <%= cfg.nombre_tienda %>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+const id = '<%= venta.id %>';
+const numero = '<%= String(venta.numero).padStart(5, '0') %>';
+document.getElementById('btn-print').onclick = () => window.print();
+document.getElementById('btn-pdf').onclick = () => location.href = '/ventas/' + id + '/pdf';
+document.getElementById('btn-share').onclick = () => compartirPDF('/ventas/' + id + '/pdf', 'recibo-' + numero);
+document.getElementById('btn-wa').onclick = () => compartirTexto('/ventas/' + id + '/texto');
+</script>
+</body>
+</html>

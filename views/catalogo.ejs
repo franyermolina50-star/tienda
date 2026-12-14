@@ -1,0 +1,65 @@
+<div class="page-head">
+  <div>
+    <h1>Catálogo</h1>
+    <p><%= modelos.length %> modelos · valor en inventario <%= money(totalValor) %></p>
+  </div>
+  <a class="btn" href="/catalogo/nuevo">+ Nuevo modelo</a>
+</div>
+
+<div class="card">
+  <form method="get" action="/catalogo" class="flex wrap gap-s" style="justify-content:space-between">
+    <div class="pill-group">
+      <button type="submit" name="filtro" value="activos" class="pill <%= filtro === 'activos' ? 'on' : '' %>">Activos</button>
+      <button type="submit" name="filtro" value="bajos" class="pill <%= filtro === 'bajos' ? 'on' : '' %>">Stock bajo</button>
+      <button type="submit" name="filtro" value="agotados" class="pill <%= filtro === 'agotados' ? 'on' : '' %>">Agotados</button>
+      <button type="submit" name="filtro" value="todos" class="pill <%= filtro === 'todos' ? 'on' : '' %>">Todos</button>
+    </div>
+    <div class="flex gap-s">
+      <select class="input" name="cat" style="width:160px;padding:9px 11px">
+        <option value="">Todas las categorías</option>
+        <% cats.forEach(function(c){ %>
+          <option <%= cat === c ? 'selected' : '' %>><%= c %></option>
+        <% }) %>
+      </select>
+      <input class="input" name="q" value="<%= q %>" placeholder="Buscar prenda…"
+             style="width:190px;padding:9px 12px">
+      <input type="hidden" name="filtro" value="<%= filtro %>">
+      <button class="btn sec" type="submit">Buscar</button>
+    </div>
+  </form>
+</div>
+
+<div style="margin-top:16px">
+  <% if (!modelos.length) { %>
+    <div class="card empty">
+      <div class="big">👗</div>
+      No hay prendas en el catálogo todavía.<br>
+      <a class="btn mt" href="/catalogo/nuevo">Agregar el primer modelo</a>
+    </div>
+  <% } else { %>
+    <div class="cards-grid">
+      <% modelos.forEach(function(m){ %>
+        <a class="model-card" href="/catalogo/<%= m.id %>">
+          <div class="ph">
+            <% if (m.foto) { %><img src="/fotos/<%= m.foto %>" alt="<%= m.nombre %>">
+            <% } else { %><%= m.nombre.charAt(0).toUpperCase() %><% } %>
+            <% if (!m.activo) { %>
+              <span class="badge bad" style="position:absolute;top:9px;left:9px">Inactivo</span>
+            <% } %>
+          </div>
+          <div class="body">
+            <div class="nm"><%= m.nombre %></div>
+            <div class="meta"><%= [m.sku, m.categoria].filter(Boolean).join(' · ') || 'Sin categoría' %></div>
+            <div class="meta"><%= [m.tallas && 'Tallas ' + m.tallas, m.color].filter(Boolean).join(' · ') %></div>
+            <div class="pr"><%= money(m.precio) %></div>
+            <div class="foot">
+              <span class="badge <%= m.stock <= 0 ? 'bad' : (m.stock <= m.stock_min ? 'warn' : 'ok') %>">
+                <%= m.stock <= 0 ? 'Agotado' : m.stock + ' und' %></span>
+              <span class="tiny muted">costo <%= money(m.costo) %></span>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

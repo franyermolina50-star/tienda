@@ -1,0 +1,10 @@
+# Ignora lo que nunca debe subirse a GitHub
+node_modules/
+data/
+backups/
+respaldo-local.json
+respaldo-nube-*.json
+*.log
+.env
+.neon
+.env.local

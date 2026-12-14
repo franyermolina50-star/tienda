@@ -1,0 +1,175 @@
+<div class="page-head">
+  <div>
+    <h1>Configuración</h1>
+    <p>Datos de la tienda, seguridad y respaldos.</p>
+  </div>
+</div>
+
+<div class="grid g2" style="align-items:start">
+
+  <!-- Datos de la tienda -->
+  <div class="card">
+    <div class="card-head"><h2>Datos de la tienda</h2></div>
+    <div class="field"><label>Nombre</label>
+      <input class="input" id="nombre_tienda" value="<%= cfg.nombre_tienda %>"></div>
+    <div class="field"><label>Lema</label>
+      <input class="input" id="lema" value="<%= cfg.lema %>" placeholder="Moda para ti"></div>
+    <div class="row">
+      <div class="field"><label>Teléfono</label>
+        <input class="input" id="telefono" inputmode="tel" value="<%= cfg.telefono %>" placeholder="300 000 0000"></div>
+      <div class="field"><label>NIT / Documento</label>
+        <input class="input" id="nit" value="<%= cfg.nit %>"></div>
+    </div>
+    <div class="field"><label>Dirección</label>
+      <input class="input" id="direccion" value="<%= cfg.direccion %>" placeholder="Calle 12 # 34-56"></div>
+    <div class="field"><label>Texto del pie del recibo</label>
+      <textarea class="input" id="pie_recibo" rows="3"><%= cfg.pie_recibo %></textarea></div>
+    <div class="row">
+      <div class="field"><label>Avisar stock bajo desde</label>
+        <input class="input" id="stock_min" inputmode="numeric" value="<%= cfg.stock_min %>"></div>
+      <div class="field"><label>Método de pago por defecto</label>
+        <select class="input" id="metodo_default">
+          <% ['Efectivo','Transferencia','Tarjeta','Nequi','Daviplata','Bancolombia','Otro'].forEach(function(m){ %>
+            <option <%= cfg.metodo_default === m ? 'selected' : '' %>><%= m %></option>
+          <% }) %>
+        </select></div>
+    </div>
+    <button class="btn block" id="guardar">Guardar cambios</button>
+  </div>
+
+  <div>
+    <!-- Logo -->
+    <div class="card">
+      <div class="card-head"><h2>Logo</h2></div>
+      <div class="flex gap-s" style="align-items:flex-start">
+        <label class="foto-prev" id="prev-logo" style="width:120px;flex:none">
+          <% if (cfg.logo) { %><img src="/fotos/<%= cfg.logo %>" alt="">
+          <% } else { %><span>Sin logo</span><% } %>
+        </label>
+        <div>
+          <p class="tiny muted" style="margin-top:0">Aparece en el recibo y en la pantalla de ingreso.</p>
+          <button class="btn ghost sm" id="elegir-logo" type="button">Elegir imagen</button>
+          <button class="btn ghost sm" id="quitar-logo" type="button">Quitar</button>
+          <input type="file" id="logo" accept="image/*" class="hidden">
+        </div>
+      </div>
+    </div>
+
+    <!-- PIN -->
+    <div class="card">
+      <div class="card-head"><h2>Cambiar PIN</h2></div>
+      <div class="field"><label>PIN actual</label>
+        <input class="input" type="password" inputmode="numeric" id="pin-actual" maxlength="6"></div>
+      <div class="field"><label>PIN nuevo</label>
+        <input class="input" type="password" inputmode="numeric" id="pin-nuevo" maxlength="6" placeholder="4 a 6 dígitos"></div>
+      <div class="err-box hidden" id="pin-error"></div>
+      <button class="btn ghost block" id="cambiar-pin">Cambiar PIN</button>
+    </div>
+
+    <!-- Respaldo -->
+    <div class="card">
+      <div class="card-head"><h2>Respaldo de los datos</h2></div>
+      <a class="btn block" href="/respaldo">Descargar respaldo ahora</a>
+      <p class="tiny muted" style="margin-top:10px">
+        Se guarda una copia automática cada día en la carpeta <b>backups</b> (se conservan 30 días).
+        Para restaurar: cierra el programa, reemplaza <b>data/tienda.db</b> con el respaldo y ábrelo de nuevo.
+      </p>
+      <% if (backups.length) { %>
+        <div class="divider"></div>
+        <div class="small muted mb">Últimos respaldos</div>
+        <div class="list">
+          <% backups.slice(0, 6).forEach(function(b){ %>
+            <div class="li">
+              <div class="ic">💾</div>
+              <div class="tx"><b><%= b.nombre %></b><span><%= Math.round(b.peso / 1024) %> KB</span></div>
+              <a class="btn ghost sm" href="/respaldo">Descargar</a>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Acceso desde el celular -->
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h2>Entrar desde el celular</h2></div>
+  <div class="grid g3">
+    <div>
+      <div class="small muted">En la misma WiFi</div>
+      <div style="font-size:15px;font-weight:650;margin-top:4px;word-break:break-all">http://192.168.101.7:3000</div>
+      <p class="tiny muted">Abre esta dirección en el navegador del celular. Si el PC está encendido, funciona.</p>
+    </div>
+    <div>
+      <div class="small muted">Desde cualquier lugar (Tailscale)</div>
+      <div style="font-size:15px;font-weight:650;margin-top:4px;word-break:break-all">http://100.91.54.18:3000</div>
+      <p class="tiny muted">Instala Tailscale en el celular, entra con la misma cuenta y podrás usarlo sin importar dónde estés.</p>
+    </div>
+    <div>
+      <div class="small muted">Como aplicación</div>
+      <div style="font-size:15px;font-weight:650;margin-top:4px">Agregar a pantalla de inicio</div>
+      <p class="tiny muted">En el menú del navegador elige “Agregar a pantalla de inicio” y se verá como una app.</p>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="flex wrap gap-s small muted">
+    <span>Conexión actual: <b><%= desde %></b></span>
+    <span>·</span>
+    <span><%= estadisticas.modelos %> modelos</span>
+    <span>·</span>
+    <span><%= estadisticas.ventas %> ventas registradas</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  /* Datos de la tienda */
+  $('guardar').onclick = async () => {
+    const btn = $('guardar'); btn.disabled = true;
+    try {
+      await api('/config', {
+        nombre_tienda: $('nombre_tienda').value.trim(),
+        lema: $('lema').value.trim(),
+        telefono: $('telefono').value.trim(),
+        direccion: $('direccion').value.trim(),
+        nit: $('nit').value.trim(),
+        pie_recibo: $('pie_recibo').value.trim(),
+        stock_min: aEntero($('stock_min').value) || 3,
+        metodo_default: $('metodo_default').value
+      });
+      toast('Configuración guardada');
+      setTimeout(() => location.reload(), 500);
+    } catch (e) { toast(e.message, true); btn.disabled = false; }
+  };
+
+  /* Logo */
+  const inputLogo = $('logo');
+  $('elegir-logo').onclick = () => inputLogo.click();
+  $('prev-logo').onclick = () => inputLogo.click();
+  inputLogo.onchange = async () => {
+    try {
+      const foto = await leerFoto(inputLogo, 600, 0.85);
+      await api('/config', { foto_logo: foto });
+      toast('Logo actualizado'); setTimeout(() => location.reload(), 400);
+    } catch (e) { toast(e.message, true); }
+  };
+  $('quitar-logo').onclick = async () => {
+    try { await api('/config', { foto_logo: '' }); location.reload(); }
+    catch (e) { toast(e.message, true); }
+  };
+
+  /* PIN */
+  $('cambiar-pin').onclick = async () => {
+    const err = $('pin-error'); err.classList.add('hidden');
+    const nuevo = $('pin-nuevo').value.trim();
+    if (!/^\d{4,6}$/.test(nuevo)) { err.textContent = 'El PIN nuevo debe tener de 4 a 6 dígitos.'; err.classList.remove('hidden'); return; }
+    try {
+      await api('/config/pin', { actual: $('pin-actual').value, nuevo });
+      toast('PIN actualizado');
+      $('pin-actual').value = ''; $('pin-nuevo').value = '';
+    } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
+  };
+})();
+</script>

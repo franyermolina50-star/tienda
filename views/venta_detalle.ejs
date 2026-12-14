@@ -1,0 +1,109 @@
+<div class="page-head">
+  <div>
+    <h1>Recibo No. <%= String(venta.numero).padStart(5, '0') %></h1>
+    <p><%= fecha_largo %> · <%= hora %><% if (venta.cliente) { %> · <%= venta.cliente %><% } %></p>
+  </div>
+  <div class="flex gap-s">
+    <a class="btn ghost" href="/ventas">Historial</a>
+    <a class="btn ghost" href="/ventas/nueva">+ Nueva venta</a>
+  </div>
+</div>
+
+<% if (venta.estado !== 'pagada') { %>
+  <div class="err-box" style="background:var(--rojo-bg);color:var(--rojo)">Esta venta fue anulada. Las prendas volvieron al inventario.</div>
+<% } %>
+
+<div class="grid g4">
+  <div class="kpi dark">
+    <div class="et">Total cobrado</div>
+    <div class="vl"><%= money(venta.total) %></div>
+    <div class="sub"><%= venta.metodo_pago %></div>
+  </div>
+  <div class="kpi">
+    <div class="et">Utilidad de esta venta</div>
+    <div class="vl" style="color:<%= utilidad >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(utilidad) %></div>
+    <div class="sub">solo visible para ti</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Costo de lo vendido</div>
+    <div class="vl"><%= money(venta.costo_total) %></div>
+    <div class="sub">subtotal <%= money(venta.subtotal) %></div>
+  </div>
+  <div class="kpi">
+    <div class="et">Prendas</div>
+    <div class="vl"><%= items.reduce(function(a,i){ return a + Number(i.cantidad); }, 0) %></div>
+    <div class="sub"><%= items.length %> modelos distintos</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head">
+    <h2>Detalle del recibo</h2>
+    <span class="badge <%= venta.estado === 'pagada' ? 'ok' : 'bad' %>">
+      <span class="dot"></span><%= venta.estado === 'pagada' ? 'Pagada' : 'Anulada' %></span>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr><th>Prenda</th><th class="r">Cant.</th><th class="r">Vr. unitario</th>
+            <th class="r">Importe</th><th class="r">Utilidad</th></tr>
+      </thead>
+      <tbody>
+        <% items.forEach(function(i){ %>
+          <tr>
+            <td><b><%= i.descripcion %></b>
+              <div class="small muted"><%= [i.talla && 'Talla ' + i.talla, i.color].filter(Boolean).join(' · ') %></div></td>
+            <td class="r"><%= i.cantidad %></td>
+            <td class="r"><%= money(i.precio_unit) %></td>
+            <td class="r"><b><%= money(i.importe) %></b></td>
+            <td class="r" style="color:<%= i.utilidad >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(i.utilidad) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot>
+        <tr class="total-row"><td colspan="3">Subtotal</td><td class="r"><%= money(venta.subtotal) %></td><td class="r"></td></tr>
+        <% if (venta.descuento > 0) { %>
+        <tr><td colspan="3" class="muted">Descuento</td><td class="r muted">− <%= money(venta.descuento) %></td><td class="r"></td></tr>
+        <% } %>
+        <tr class="total-row"><td colspan="3">TOTAL</td><td class="r"><%= money(venta.total) %></td><td class="r"><%= money(utilidad) %></td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <% if (venta.notas) { %>
+    <div class="divider"></div>
+    <div class="small muted">Notas</div>
+    <div style="margin-top:4px"><%= venta.notas %></div>
+  <% } %>
+
+  <div class="divider"></div>
+  <div class="flex wrap gap-s">
+    <a class="btn ghost" href="/ventas/<%= venta.id %>/recibo" target="_blank">Ver recibo</a>
+    <button class="btn ghost" onclick="location.href='/ventas/<%= venta.id %>/pdf'">Descargar PDF</button>
+    <button class="btn ghost" id="compartir">Compartir PDF</button>
+    <button class="btn ghost" id="whatsapp">Enviar por WhatsApp</button>
+    <% if (venta.estado === 'pagada') { %>
+      <button class="btn danger" id="anular" style="margin-left:auto">Anular venta</button>
+    <% } %>
+  </div>
+</div>
+
+<script>
+document.getElementById('compartir').onclick = () =>
+  compartirPDF('/ventas/<%= venta.id %>/pdf', 'recibo-<%= String(venta.numero).padStart(5, '0') %>');
+document.getElementById('whatsapp').onclick = () => compartirTexto('/ventas/<%= venta.id %>/texto');
+
+<% if (venta.estado === 'pagada') { %>
+document.getElementById('anular').onclick = async () => {
+  const ok = await confirmar('Anular venta',
+    'Se devolverán las prendas al inventario y el recibo quedará anulado. Esta acción no se puede deshacer.',
+    'Anular');
+  if (!ok) return;
+  try {
+    await api('/ventas/<%= venta.id %>/anular', {});
+    toast('Venta anulada');
+    location.reload();
+  } catch (e) { toast(e.message, true); }
+};
+<% } %>
+</script>

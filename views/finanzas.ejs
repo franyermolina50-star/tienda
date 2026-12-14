@@ -1,0 +1,528 @@
+<div class="page-head">
+  <div>
+    <h1>Finanzas</h1>
+    <p>Lo que invertiste, lo que gastaste y lo que ganas.</p>
+  </div>
+  <div class="flex gap-s">
+    <a class="btn ghost" href="/finanzas/reporte.pdf?rango=<%= rango.clave %>&desde=<%= rango.desde %>&hasta=<%= rango.hasta %>">Reporte PDF</a>
+    <a class="btn ghost" href="/finanzas/prendas.csv?rango=<%= rango.clave %>&desde=<%= rango.desde %>&hasta=<%= rango.hasta %>">CSV</a>
+  </div>
+</div>
+
+<div class="tabs mb">
+  <a href="/finanzas?tab=resumen&rango=<%= rango.clave %>" class="<%= tab === 'resumen' ? 'on' : '' %>">Resumen</a>
+  <a href="/finanzas?tab=prendas&rango=<%= rango.clave %>" class="<%= tab === 'prendas' ? 'on' : '' %>">Por prenda</a>
+  <a href="/finanzas?tab=compras&rango=<%= rango.clave %>" class="<%= tab === 'compras' ? 'on' : '' %>">Compras</a>
+  <a href="/finanzas?tab=gastos&rango=<%= rango.clave %>" class="<%= tab === 'gastos' ? 'on' : '' %>">Gastos</a>
+  <a href="/finanzas?tab=capital&rango=<%= rango.clave %>" class="<%= tab === 'capital' ? 'on' : '' %>">Capital</a>
+</div>
+
+<% if (tab === 'resumen') { %>
+
+<div class="card">
+  <div class="flex wrap gap-s" style="justify-content:space-between">
+    <div class="pill-group">
+      <a class="pill <%= rango.clave === 'hoy' ? 'on' : '' %>" href="/finanzas?tab=resumen&rango=hoy">Hoy</a>
+      <a class="pill <%= rango.clave === 'semana' ? 'on' : '' %>" href="/finanzas?tab=resumen&rango=semana">7 días</a>
+      <a class="pill <%= rango.clave === 'mes' ? 'on' : '' %>" href="/finanzas?tab=resumen&rango=mes">Este mes</a>
+      <a class="pill <%= rango.clave === 'trimestre' ? 'on' : '' %>" href="/finanzas?tab=resumen&rango=trimestre">3 meses</a>
+      <a class="pill <%= rango.clave === 'todo' ? 'on' : '' %>" href="/finanzas?tab=resumen&rango=todo">Todo</a>
+    </div>
+    <div class="small muted"><%= rango.etiqueta %></div>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-top:14px">
+  <div class="kpi dark">
+    <div class="et">Ingresos por ventas</div>
+    <div class="vl"><%= money(d.resumen.ingresos) %></div>
+    <div class="sub"><%= d.resumen.ventas %> recibos · <%= d.resumen.unidades %> prendas</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Costo de mercancía</div>
+    <div class="vl"><%= money(d.resumen.cmv) %></div>
+    <div class="sub">de lo que ya se vendió</div>
+  </div>
+  <div class="kpi <%= d.resumen.utilidadBruta >= 0 ? 'pos' : 'neg' %>">
+    <div class="et">Utilidad bruta</div>
+    <div class="vl"><%= money(d.resumen.utilidadBruta) %></div>
+    <div class="sub">margen <%= Math.round(d.resumen.margenBruto) %>%</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Gastos del período</div>
+    <div class="vl"><%= money(d.resumen.gastosTotal) %></div>
+    <div class="sub"><%= d.resumen.gastos.length %> categorías</div>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-top:14px">
+  <div class="kpi <%= d.resumen.utilidadNeta >= 0 ? 'pos' : 'neg' %>">
+    <div class="et">Utilidad neta</div>
+    <div class="vl"><%= money(d.resumen.utilidadNeta) %></div>
+    <div class="sub">lo que de verdad ganaste</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Compras de mercancía</div>
+    <div class="vl"><%= money(d.resumen.comprasTotal) %></div>
+    <div class="sub"><%= d.resumen.compras %> compras · dinero en stock</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Ticket promedio</div>
+    <div class="vl"><%= money(d.resumen.ticketPromedio) %></div>
+    <div class="sub">por recibo</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Descuentos dados</div>
+    <div class="vl"><%= money(d.resumen.descuentos) %></div>
+    <div class="sub">sobre ventas del período</div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px;align-items:start">
+
+  <div class="card">
+    <div class="card-head"><h2>Flujo de caja del período</h2></div>
+    <div class="list">
+      <div class="li"><div class="ic" style="color:var(--verde)">＋</div>
+        <div class="tx"><b>Ventas cobradas</b><span>Entró dinero</span></div>
+        <div class="amt pos"><%= money(d.flujo.ventas) %></div></div>
+      <div class="li"><div class="ic" style="color:var(--verde)">＋</div>
+        <div class="tx"><b>Aportes del dueño</b><span>Dinero que pusiste</span></div>
+        <div class="amt pos"><%= money(d.flujo.aportes) %></div></div>
+      <div class="li"><div class="ic">－</div>
+        <div class="tx"><b>Compras de mercancía</b><span>Se convirtió en inventario</span></div>
+        <div class="amt neg"><%= money(d.flujo.compras) %></div></div>
+      <div class="li"><div class="ic">－</div>
+        <div class="tx"><b>Gastos</b><span>Dinero que salió</span></div>
+        <div class="amt neg"><%= money(d.flujo.gastos) %></div></div>
+      <div class="li"><div class="ic">－</div>
+        <div class="tx"><b>Retiros del dueño</b><span>Dinero que sacaste</span></div>
+        <div class="amt neg"><%= money(d.flujo.retiros) %></div></div>
+      <div class="li" style="border-top:2px solid var(--ink);border-bottom:none;padding-top:13px">
+        <div class="tx"><b style="font-size:15px">Movimiento neto</b><span>de esta caja en el período</span></div>
+        <div class="amt" style="font-size:17px;color:<%= d.flujo.neto >= 0 ? 'var(--verde)' : 'var(--rojo)' %>">
+          <%= money(d.flujo.neto) %></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>En qué se fue el dinero</h2></div>
+    <% if (!d.resumen.gastos.length) { %>
+      <div class="empty"><div class="big">🧾</div>No hay gastos en este período.<br>
+        <a class="btn sm mt" href="/finanzas?tab=gastos">Registrar gasto</a></div>
+    <% } else { %>
+      <div class="list">
+        <% d.resumen.gastos.forEach(function(g){ %>
+          <div class="li">
+            <div class="ic">−</div>
+            <div class="tx"><b><%= g.categoria %></b><span><%= g.monto > 0 && d.resumen.gastosTotal > 0 ? Math.round(g.monto * 100 / d.resumen.gastosTotal) + '% de los gastos' : '' %></span></div>
+            <div class="amt neg"><%= money(g.monto) %></div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+    <div class="divider"></div>
+    <div class="card-head" style="margin-bottom:10px"><h2>Posición del negocio</h2></div>
+    <div class="list">
+      <div class="li"><div class="ic">$</div>
+        <div class="tx"><b>Capital aportado</b><span>lo que has puesto de tu bolsillo</span></div>
+        <div class="amt"><%= money(d.pos.capital) %></div></div>
+      <div class="li"><div class="ic">📦</div>
+        <div class="tx"><b>Dinero en inventario</b><span><%= d.pos.inventarioUnd %> prendas sin vender</span></div>
+        <div class="amt"><%= money(d.pos.inventario) %></div></div>
+      <div class="li"><div class="ic">🏧</div>
+        <div class="tx"><b>Saldo en caja</b><span>ventas − compras − gastos + aportes</span></div>
+        <div class="amt" style="color:<%= d.pos.caja >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(d.pos.caja) %></div></div>
+      <div class="li"><div class="ic">📈</div>
+        <div class="tx"><b>Utilidad histórica</b><span>ganancia acumulada de todo el tiempo</span></div>
+        <div class="amt" style="color:<%= d.utilHist >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(d.utilHist) %></div></div>
+      <div class="li"><div class="ic">%</div>
+        <div class="tx"><b>Retorno sobre tu inversión</b><span>utilidad ÷ capital aportado</span></div>
+        <div class="amt"><%= Math.round(d.roi * 10) / 10 %>%</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head">
+    <h2>Dinero dormido en inventario</h2>
+    <a class="btn ghost sm" href="/catalogo">Ver catálogo</a>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Prenda</th><th class="r">Stock</th><th class="r">Costo unit.</th>
+        <th class="r">Precio venta</th><th class="r">Valor en stock</th></tr></thead>
+      <tbody>
+        <% d.inventario.filter(function(m){ return m.stock > 0; }).sort(function(a,b){ return b.valor - a.valor; }).slice(0,10).forEach(function(m){ %>
+          <tr>
+            <td><b><%= m.nombre %></b><div class="small muted"><%= [m.tallas, m.color].filter(Boolean).join(' · ') %></div></td>
+            <td class="r"><%= m.stock %></td>
+            <td class="r"><%= money(m.costo) %></td>
+            <td class="r"><%= money(m.precio) %></td>
+            <td class="r"><b><%= money(m.valor) %></b></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot><tr class="total-row"><td colspan="4">Total en inventario</td>
+        <td class="r"><%= money(d.pos.inventario) %></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<% } %>
+
+
+<% if (tab === 'prendas') { %>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Utilidad por prenda · <%= rango.etiqueta %></h2>
+    <a class="btn ghost sm" href="/finanzas/prendas.csv?rango=<%= rango.clave %>&desde=<%= rango.desde %>&hasta=<%= rango.hasta %>">Descargar CSV</a>
+  </div>
+
+  <% if (!d.prendas.length) { %>
+    <div class="empty"><div class="big">📊</div>No hay ventas en este período.</div>
+  <% } else { %>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Prenda</th><th class="r">Unidades</th><th class="r">Precio prom.</th>
+            <th class="r">Costo prom.</th><th class="r">Ingresos</th><th class="r">Costo</th>
+            <th class="r">Utilidad</th><th class="r">Margen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% d.prendas.forEach(function(p){ %>
+            <tr>
+              <td><b><%= p.nombre %></b></td>
+              <td class="r"><%= p.unidades %></td>
+              <td class="r"><%= money(p.precio_prom) %></td>
+              <td class="r"><%= money(p.costo_prom) %></td>
+              <td class="r"><%= money(p.ingresos) %></td>
+              <td class="r muted"><%= money(p.costo) %></td>
+              <td class="r"><b style="color:<%= p.utilidad >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(p.utilidad) %></b></td>
+              <td class="r"><span class="badge <%= p.margen >= 40 ? 'ok' : (p.margen >= 15 ? 'warn' : 'bad') %>"><%= Math.round(p.margen) %>%</span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td>Totales</td>
+            <td class="r"><%= d.prendas.reduce(function(a,p){ return a + p.unidades; }, 0) %></td>
+            <td class="r"></td><td class="r"></td>
+            <td class="r"><%= money(d.resumen.ingresos) %></td>
+            <td class="r"><%= money(d.resumen.cmv) %></td>
+            <td class="r"><%= money(d.resumen.utilidadBruta) %></td>
+            <td class="r"><%= Math.round(d.resumen.margenBruto) %>%</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="tiny muted" style="margin-top:12px">La utilidad ya incluye los gastos del período repartidos por las ventas. Para ver el margen exacto por prenda, usa la columna de utilidad bruta.</p>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Modelos más rentables</h2></div>
+  <% if (!d.top.length) { %><div class="empty">Sin datos.</div><% } else { %>
+    <div class="list">
+      <% d.top.forEach(function(t, i){ %>
+        <div class="li">
+          <div class="ic"><%= i + 1 %></div>
+          <div class="tx"><b><%= t.nombre %></b><span><%= t.unidades %> und · <%= Math.round(t.margen) %>% margen</span></div>
+          <div class="amt pos"><%= money(t.utilidad) %></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<% } %>
+
+
+<% if (tab === 'compras') { %>
+
+<div class="grid g2" style="align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Registrar compra de mercancía</h2></div>
+    <p class="tiny muted" style="margin-top:-6px">Al guardar, el stock sube y el costo de cada prenda se recalcula automáticamente con el precio promedio.</p>
+
+    <div class="row">
+      <div class="field"><label>Fecha</label>
+        <input class="input" type="date" id="c-fecha" value="<%= hoy %>"></div>
+      <div class="field"><label>Proveedor</label>
+        <input class="input" id="c-proveedor" placeholder="Ej: Textiles del Centro"></div>
+    </div>
+
+    <div id="c-items"></div>
+    <button class="btn ghost sm" id="c-add" type="button">＋ Agregar prenda</button>
+
+    <div class="field" style="margin-top:14px"><label>Notas</label>
+      <textarea class="input" id="c-notas" rows="2" placeholder="Factura, forma de pago…"></textarea></div>
+
+    <div class="flex between" style="border-top:1px solid var(--line);padding-top:13px;margin-top:4px">
+      <b>Total de la compra</b>
+      <b style="font-size:19px" id="c-total">$ 0</b>
+    </div>
+
+    <div class="err-box hidden" id="c-error" style="margin-top:12px"></div>
+    <button class="btn lg block" id="c-guardar" style="margin-top:12px">Guardar compra</button>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Compras registradas</h2></div>
+    <% if (!compras.length) { %>
+      <div class="empty"><div class="big">📦</div>Aún no has registrado compras.</div>
+    <% } else { %>
+      <div class="list">
+        <% compras.forEach(function(c){ %>
+          <div class="li">
+            <div class="ic">↓</div>
+            <div class="tx">
+              <b><%= c.proveedor || 'Sin proveedor' %></b>
+              <span><%= c.fecha_largo %> · <%= c.und %> prendas<%= c.notas ? ' · ' + c.notas : '' %></span>
+            </div>
+            <div class="amt neg"><%= money(c.total) %></div>
+            <a class="btn ghost sm" href="/compras/<%= c.id %>/pdf">PDF</a>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<% } %>
+
+
+<% if (tab === 'gastos') { %>
+
+<div class="grid g2" style="align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Registrar gasto</h2></div>
+    <div class="row">
+      <div class="field"><label>Fecha</label>
+        <input class="input" type="date" id="g-fecha" value="<%= hoy %>"></div>
+      <div class="field"><label>Categoría</label>
+        <select class="input" id="g-categoria">
+          <% categorias.forEach(function(c){ %><option><%= c %></option><% }) %>
+        </select></div>
+    </div>
+    <div class="field"><label>¿En qué se gastó? *</label>
+      <input class="input" id="g-desc" placeholder="Ej: Servicio de energía mayo"></div>
+    <div class="row">
+      <div class="field"><label>Monto (COP) *</label>
+        <input class="input" id="g-monto" inputmode="numeric" placeholder="120000"></div>
+      <div class="field"><label>Medio de pago</label>
+        <select class="input" id="g-medio">
+          <% metodos.forEach(function(m){ %><option><%= m %></option><% }) %>
+        </select></div>
+    </div>
+    <div class="field"><label>Comprobante (foto)</label>
+      <input class="input" type="file" id="g-foto" accept="image/*" capture="environment">
+      <div class="hint">Opcional: toma la foto de la factura.</div></div>
+    <div class="field"><label>Notas</label>
+      <textarea class="input" id="g-notas" rows="2"></textarea></div>
+    <div class="err-box hidden" id="g-error"></div>
+    <button class="btn lg block" id="g-guardar">Guardar gasto</button>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Gastos · <%= rango.etiqueta %></h2>
+      <b><%= money(d.resumen.gastosTotal) %></b>
+    </div>
+    <% if (!gastos.length) { %>
+      <div class="empty"><div class="big">🧾</div>No hay gastos registrados.</div>
+    <% } else { %>
+      <div class="list">
+        <% gastos.forEach(function(g){ %>
+          <div class="li">
+            <div class="ic">−</div>
+            <div class="tx">
+              <b><%= g.descripcion %></b>
+              <span><%= g.fecha_largo %> · <%= g.categoria %> · <%= g.medio_pago %>
+                <% if (g.comprobante) { %> · <a href="/fotos/<%= g.comprobante %>" target="_blank">ver comprobante</a><% } %></span>
+            </div>
+            <div class="amt neg"><%= money(g.monto) %></div>
+            <button class="icon-btn" data-del="<%= g.id %>" title="Eliminar">✕</button>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<% } %>
+
+
+<% if (tab === 'capital') { %>
+
+<div class="grid g2" style="align-items:start">
+  <div class="card">
+    <div class="card-head"><h2>Aporte o retiro del dueño</h2></div>
+    <p class="tiny muted" style="margin-top:-6px">Registra el dinero que pones al negocio o el que sacas para ti. Con eso se calcula tu saldo en caja y tu retorno.</p>
+    <div class="row">
+      <div class="field"><label>Fecha</label>
+        <input class="input" type="date" id="k-fecha" value="<%= hoy %>"></div>
+      <div class="field"><label>Tipo</label>
+        <select class="input" id="k-tipo">
+          <option value="aporte">Aporte (entro dinero)</option>
+          <option value="retiro">Retiro (saco dinero)</option>
+        </select></div>
+    </div>
+    <div class="field"><label>Monto (COP) *</label>
+      <input class="input" id="k-monto" inputmode="numeric" placeholder="500000"></div>
+    <div class="field"><label>Nota</label>
+      <input class="input" id="k-nota" placeholder="Ej: capital inicial"></div>
+    <div class="err-box hidden" id="k-error"></div>
+    <button class="btn lg block" id="k-guardar">Guardar movimiento</button>
+
+    <div class="divider"></div>
+    <div class="list">
+      <div class="li"><div class="ic">$</div>
+        <div class="tx"><b>Capital aportado neto</b><span>aportes − retiros</span></div>
+        <div class="amt"><%= money(d.pos.capital) %></div></div>
+      <div class="li"><div class="ic">📈</div>
+        <div class="tx"><b>Utilidad histórica</b><span>ganancia acumulada</span></div>
+        <div class="amt" style="color:<%= d.utilHist >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(d.utilHist) %></div></div>
+      <div class="li"><div class="ic">🏧</div>
+        <div class="tx"><b>Saldo en caja</b><span>lo que debería haber en el negocio</span></div>
+        <div class="amt"><%= money(d.pos.caja) %></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Movimientos de capital</h2></div>
+    <% if (!capital.length) { %>
+      <div class="empty"><div class="big">💳</div>Todavía no has registrado aportes ni retiros.</div>
+    <% } else { %>
+      <div class="list">
+        <% capital.forEach(function(k){ %>
+          <div class="li">
+            <div class="ic"><%= k.tipo === 'aporte' ? '＋' : '－' %></div>
+            <div class="tx">
+              <b><%= k.tipo === 'aporte' ? 'Aporte' : 'Retiro' %></b>
+              <span><%= k.fecha_largo %><%= k.nota ? ' · ' + k.nota : '' %></span>
+            </div>
+            <div class="amt <%= k.tipo === 'aporte' ? 'pos' : 'neg' %>">
+              <%= k.tipo === 'aporte' ? '+' : '−' %><%= money(k.monto) %></div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<% } %>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  /* ===== Compras ===== */
+  if ($('c-items')) {
+    let modelos = [];
+    api('/api/modelos?limite=500').then(m => { modelos = m; agregarFila(); }).catch(e => toast(e.message, true));
+
+    function agregarFila() {
+      const fila = document.createElement('div');
+      fila.className = 'flex gap-s';
+      fila.style.marginBottom = '9px';
+      fila.innerHTML =
+        '<select class="input" data-campo="modelo" style="flex:2">' +
+          '<option value="">— Elegir prenda —</option>' +
+          modelos.map(m => '<option value="' + m.id + '">' + esc(m.nombre) + ' (stock ' + m.stock + ')</option>').join('') +
+        '</select>' +
+        '<input class="input" data-campo="cantidad" inputmode="numeric" placeholder="Cant." value="1" style="flex:1;width:80px;text-align:center">' +
+        '<input class="input" data-campo="costo" inputmode="numeric" placeholder="Costo" style="flex:1;width:110px;text-align:right">' +
+        '<button class="icon-btn" data-act="del" type="button">✕</button>';
+      fila.querySelector('[data-act="del"]').onclick = () => { fila.remove(); total(); };
+      fila.querySelectorAll('input,select').forEach(i => i.addEventListener('input', total));
+      $('c-items').appendChild(fila);
+      total();
+    }
+    $('c-add').onclick = agregarFila;
+
+    function total() {
+      let t = 0;
+      $('c-items').querySelectorAll('.flex').forEach(f => {
+        const c = aEntero(f.querySelector('[data-campo="cantidad"]').value);
+        const k = aEntero(f.querySelector('[data-campo="costo"]').value);
+        t += c * k;
+      });
+      $('c-total').textContent = fmt(t);
+      return t;
+    }
+
+    $('c-guardar').onclick = async () => {
+      const items = [];
+      $('c-items').querySelectorAll('.flex').forEach(f => {
+        const modelo_id = Number(f.querySelector('[data-campo="modelo"]').value);
+        const cantidad = aEntero(f.querySelector('[data-campo="cantidad"]').value);
+        const costo = aEntero(f.querySelector('[data-campo="costo"]').value);
+        if (modelo_id && cantidad > 0) items.push({ modelo_id, cantidad, costo });
+      });
+      const err = $('c-error');
+      err.classList.add('hidden');
+      if (!items.length) { err.textContent = 'Agrega al menos una prenda con su cantidad y costo.'; err.classList.remove('hidden'); return; }
+      const btn = $('c-guardar'); btn.disabled = true;
+      try {
+        const r = await api('/compras', {
+          fecha: $('c-fecha').value, proveedor: $('c-proveedor').value,
+          notas: $('c-notas').value, items
+        });
+        toast('Compra registrada · ' + fmt(r.total));
+        location.reload();
+      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+    };
+  }
+
+  /* ===== Gastos ===== */
+  if ($('g-guardar')) {
+    let comprobante = '';
+    $('g-foto').onchange = async () => {
+      try { comprobante = await leerFoto($('g-foto'), 1100, 0.8); toast('Comprobante listo'); }
+      catch (e) { toast(e.message, true); }
+    };
+    $('g-guardar').onclick = async () => {
+      const err = $('g-error'); err.classList.add('hidden');
+      const btn = $('g-guardar'); btn.disabled = true;
+      try {
+        await api('/gastos', {
+          fecha: $('g-fecha').value, categoria: $('g-categoria').value,
+          descripcion: $('g-desc').value, monto: aEntero($('g-monto').value),
+          medio_pago: $('g-medio').value, notas: $('g-notas').value, comprobante
+        });
+        toast('Gasto registrado');
+        location.reload();
+      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+    };
+    document.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = async () => {
+        const ok = await confirmar('Eliminar gasto', 'Se quitará este gasto del resumen financiero.', 'Eliminar');
+        if (!ok) return;
+        try { await api('/gastos/' + b.dataset.del + '/eliminar', {}); toast('Gasto eliminado'); location.reload(); }
+        catch (e) { toast(e.message, true); }
+      };
+    });
+  }
+
+  /* ===== Capital ===== */
+  if ($('k-guardar')) {
+    $('k-guardar').onclick = async () => {
+      const err = $('k-error'); err.classList.add('hidden');
+      const btn = $('k-guardar'); btn.disabled = true;
+      try {
+        await api('/capital', {
+          fecha: $('k-fecha').value, tipo: $('k-tipo').value,
+          monto: aEntero($('k-monto').value), nota: $('k-nota').value
+        });
+        toast('Movimiento guardado');
+        location.reload();
+      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+    };
+  }
+})();
+</script>

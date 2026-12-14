@@ -1,0 +1,262 @@
+<div class="page-head">
+  <div>
+    <h1>Nueva venta</h1>
+    <p>Busca la prenda, ajusta la cantidad y cobra.</p>
+  </div>
+  <a class="btn ghost" href="/ventas">Historial de ventas</a>
+</div>
+
+<div class="venta-layout">
+
+  <!-- Buscador -->
+  <div class="card">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="input" id="buscador" placeholder="Buscar por nombre, código, talla o color…" autocomplete="off" autofocus>
+    </div>
+    <div class="small muted" id="ayuda">Escribe para buscar en el catálogo.</div>
+    <div class="res-lista" id="resultados"></div>
+  </div>
+
+  <!-- Carrito -->
+  <div class="card carrito">
+    <div class="card-head">
+      <h2>Carrito <span class="badge" id="cont">0</span></h2>
+      <button class="btn ghost sm" id="vaciar" type="button">Vaciar</button>
+    </div>
+
+    <div id="lista-carrito"></div>
+
+    <div class="totales">
+      <div class="ln"><span>Subtotal</span><span class="num" id="subtotal">$ 0</span></div>
+      <div class="ln">
+        <span>Descuento</span>
+        <span>
+          <input class="price-in" id="descuento" inputmode="numeric" value="" placeholder="0"
+                 onfocus="this.select()"
+                 style="width:104px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;text-align:right;font-family:inherit;font-size:13.5px">
+        </span>
+      </div>
+      <div class="ln grand"><span>Total</span><span class="num" id="total">$ 0</span></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <div class="field"><label>Cliente (opcional)</label>
+        <input class="input" id="cliente" placeholder="Nombre"></div>
+      <div class="field"><label>Teléfono</label>
+        <input class="input" id="telefono" inputmode="tel" placeholder="300 000 0000"></div>
+    </div>
+    <div class="field">
+      <label>Método de pago</label>
+      <select class="input" id="metodo">
+        <option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option>
+        <option>Nequi</option><option>Daviplata</option><option>Bancolombia</option><option>Otro</option>
+      </select>
+    </div>
+    <div class="field"><label>Notas (opcional)</label>
+      <textarea class="input" id="notas" rows="2" placeholder="Ej: pagó con $50.000, cambio $10.000"></textarea></div>
+
+    <div class="err-box hidden" id="aviso"></div>
+
+    <button class="btn lg block" id="cobrar" type="button">Cobrar y generar recibo</button>
+    <p class="tiny muted center" style="margin-top:9px">El recibo se guarda y puedes enviarlo en PDF.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const carrito = [];
+  const $ = id => document.getElementById(id);
+  const esc = s => window.esc(s);
+
+  /* ---------- Buscador ---------- */
+  let t = null;
+  $('buscador').addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(buscar, 180);
+  });
+  buscar();
+
+  async function buscar() {
+    const q = $('buscador').value.trim();
+    try {
+      const modelos = await api('/api/modelos?buscar=' + encodeURIComponent(q) + '&limite=60');
+      if (!modelos.length) {
+        $('resultados').innerHTML = '<div class="empty"><div class="big">🔍</div>No encontré prendas con "<b>' + esc(q) + '</b>"</div>';
+        $('ayuda').textContent = '';
+        return;
+      }
+      $('ayuda').textContent = (q ? modelos.length + ' resultado(s)' : modelos.length + ' prendas disponibles') + ' · toca para agregar';
+      $('resultados').innerHTML = modelos.map(m => `
+        <div class="res-item" data-id="${m.id}" data-tallas="${esc(m.tallas || '')}" data-color="${esc(m.color || '')}">
+          <div class="thumb">${m.foto ? `<img src="/fotos/${m.foto}" alt="">` : esc((m.nombre || '?').charAt(0))}</div>
+          <div class="inf">
+            <b>${esc(m.nombre)}</b>
+            <span>${[m.sku, m.tallas && 'Tallas ' + m.tallas, m.color].filter(Boolean).map(esc).join(' · ') || 'Sin detalle'} · stock ${m.stock}</span>
+          </div>
+          <div class="pc">${fmt(m.precio)}</div>
+        </div>`).join('');
+      $('resultados').querySelectorAll('.res-item').forEach(el => {
+        el.onclick = () => agregar(Number(el.dataset.id));
+      });
+    } catch (e) { toast(e.message, true); }
+  }
+
+  /* ---------- Catálogo en memoria (para mostrar resultados aunque se repita) ---------- */
+  async function obtener(id) {
+    const r = await api('/api/modelos?limite=200&buscar=');
+    return r.find(m => m.id === id);
+  }
+
+  function agregar(id) {
+    const el = $('resultados').querySelector(`.res-item[data-id="${id}"]`);
+    if (!el) return;
+    const inf = el.querySelector('.inf');
+    const texto = inf.querySelector('span').textContent;
+    const precio = aEntero(el.querySelector('.pc').textContent);
+    const tallas = el.dataset.tallas || '';
+    const color = el.dataset.color || '';
+    const existente = carrito.find(c => c.modelo_id === id);
+    if (existente) {
+      existente.cantidad++;
+      toast('Cantidad actualizada');
+    } else {
+      carrito.push({
+        modelo_id: id,
+        nombre: inf.querySelector('b').textContent,
+        precio: precio,
+        cantidad: 1,
+        stock: Number((texto.match(/stock (-?\d+)/) || [0, 0])[1]),
+        tallas: tallas,
+        color: color,
+        talla: (tallas && !tallas.includes(',')) ? tallas : ''
+      });
+    }
+    pintar();
+    // En el celular, lleva la vista al carrito para ver que se agregó
+    if (window.innerWidth < 860) {
+      const car = document.querySelector('.carrito');
+      if (car) car.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  /* ---------- Pintar carrito ---------- */
+  function pintar() {
+    const cont = $('lista-carrito');
+    if (!carrito.length) {
+      cont.innerHTML = '<div class="empty"><div class="big">🛒</div>Agrega prendas tocando<br>una del buscador</div>';
+    } else {
+      cont.innerHTML = '<div class="items">' + carrito.map((c, i) => `
+        <div class="ci" data-i="${i}">
+          <div class="top">
+            <div>
+              <div class="nm">${esc(c.nombre || '')}</div>
+              <div class="mt2">${esc([c.color, c.stock != null ? 'stock ' + c.stock : ''].filter(Boolean).join(' · '))}</div>
+              ${(c.tallas && c.tallas.includes(','))
+                ? `<select class="input" data-act="talla" style="margin-top:7px;padding:7px 9px;font-size:13px">
+                     <option value="">Elegir talla</option>
+                     ${c.tallas.split(',').map(t => `<option ${c.talla === t.trim() ? 'selected' : ''}>${esc(t.trim())}</option>`).join('')}
+                   </select>`
+                : ''}
+            </div>
+            <button class="icon-btn" data-act="quitar" title="Quitar">✕</button>
+          </div>
+          <div class="ctrl">
+            <div class="stepper">
+              <button data-act="menos">−</button>
+              <span>${c.cantidad}</span>
+              <button data-act="mas">+</button>
+            </div>
+            <input class="price-in" data-act="precio" inputmode="numeric" value="${c.precio}" onfocus="this.select()">
+          </div>
+          <div class="tiny muted right" style="margin-top:6px">= ${fmt(c.cantidad * c.precio)}</div>
+        </div>`).join('') + '</div>';
+    }
+    $('cont').textContent = carrito.length;
+    totales();
+  }
+
+  $('lista-carrito').addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const i = Number(btn.closest('.ci').dataset.i);
+    const act = btn.dataset.act;
+    if (act === 'quitar') carrito.splice(i, 1);
+    if (act === 'mas') carrito[i].cantidad++;
+    if (act === 'menos') { carrito[i].cantidad--; if (carrito[i].cantidad < 1) carrito.splice(i, 1); }
+    pintar();
+  });
+  $('lista-carrito').addEventListener('input', e => {
+    const inp = e.target.closest('[data-act="precio"]');
+    if (!inp) return;
+    const i = Number(inp.closest('.ci').dataset.i);
+    carrito[i].precio = Math.max(0, aEntero(inp.value));
+    totales();
+  });
+  $('lista-carrito').addEventListener('blur', e => {
+    if (e.target.matches('[data-act="precio"]')) pintar();
+  }, true);
+  $('lista-carrito').addEventListener('change', e => {
+    const sel = e.target.closest('[data-act="talla"]');
+    if (!sel) return;
+    const i = Number(sel.closest('.ci').dataset.i);
+    carrito[i].talla = sel.value;
+  });
+
+  $('vaciar').onclick = async () => {
+    if (!carrito.length) return;
+    if (await confirmar('Vaciar carrito', 'Se quitarán todas las prendas de esta venta.', 'Vaciar')) {
+      carrito.length = 0; pintar();
+    }
+  };
+
+  function totales() {
+    const sub = carrito.reduce((a, c) => a + c.cantidad * c.precio, 0);
+    let desc = aEntero($('descuento').value);
+    if (desc > sub) { desc = sub; $('descuento').value = desc; }
+    $('subtotal').textContent = fmt(sub);
+    $('total').textContent = fmt(sub - desc);
+    return { sub, desc };
+  }
+  $('descuento').addEventListener('input', totales);
+
+  /* ---------- Cobrar ---------- */
+  $('cobrar').onclick = async () => {
+    const aviso = $('aviso');
+    aviso.classList.add('hidden');
+    if (!carrito.length) {
+      aviso.textContent = 'Agrega al menos una prenda antes de cobrar.';
+      aviso.classList.remove('hidden');
+      return;
+    }
+    const forzado = carrito.some(c => c.stock != null && c.cantidad > c.stock);
+    if (forzado) {
+      const ok = await confirmar('Stock insuficiente',
+        'Alguna prenda tiene menos unidades de las que estás vendiendo. El stock quedará negativo. ¿Continuar igual?',
+        'Vender de todas formas');
+      if (!ok) return;
+    }
+    const btn = $('cobrar');
+    btn.disabled = true; btn.textContent = 'Procesando…';
+    try {
+      const r = await api('/ventas', {
+        items: carrito.map(c => ({ modelo_id: c.modelo_id, cantidad: c.cantidad, precio: c.precio, talla: c.talla || '' })),
+        cliente: $('cliente').value,
+        telefono: $('telefono').value,
+        metodo: $('metodo').value,
+        notas: $('notas').value,
+        descuento: aEntero($('descuento').value),
+        forzar: forzado
+      });
+      toast('Venta registrada · recibo No. ' + r.numero);
+      location.href = '/ventas/' + r.id;
+    } catch (e) {
+      aviso.textContent = e.message;
+      aviso.classList.remove('hidden');
+      btn.disabled = false; btn.textContent = 'Cobrar y generar recibo';
+    }
+  };
+})();
+</script>

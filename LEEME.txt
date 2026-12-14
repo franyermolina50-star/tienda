@@ -1,0 +1,166 @@
+=====================================================================
+   PROGRAMA DE ROPA  ·  guía rápida
+   Ventas, recibos en PDF y contabilidad
+=====================================================================
+
+---------------------------------------------------------------------
+1. CÓMO ABRIR EL PROGRAMA
+---------------------------------------------------------------------
+Haz doble clic en:      iniciar.bat
+
+Se abre solo en el navegador (Google Chrome) y ya puedes usarlo.
+Mientras esa ventana esté abierta, el programa funciona.
+Para apagarlo: cierra la ventana negra que dice "Tienda de Ropa".
+
+La primera vez te pedirá crear un PIN de 4 a 6 dígitos.
+Guárdalo bien: es la llave de tu programa.
+
+---------------------------------------------------------------------
+2. QUÉ PUEDES HACER
+---------------------------------------------------------------------
+
+CATÁLOGO  →  Guardas cada modelo de ropa con su foto, código,
+             tallas, color, precio de venta, costo y unidades en
+             stock. Se busca escribiendo nombre o código.
+
+NUEVA VENTA  →  Escribes la prenda (o la tocas de la lista), eliges
+             talla, cantidad y precio, agregas otras prendas,
+             pones cliente, descuento y método de pago.
+             Al cobrar se genera el recibo numerado (00001, 00002…)
+             y el stock baja solo.
+
+RECIBO  →  En cada venta puedes:
+             · Verlo en pantalla con diseño profesional
+             · DESCARGARLO EN PDF
+             · COMPARTIRLO (WhatsApp, correo, etc.)
+             · IMPRIMIRLO
+             El recibo nunca muestra costos ni utilidades: eso es
+             solo para ti.
+
+VENTAS  →  Historial con filtros por fecha, búsqueda, reimpresión
+             y anulación (al anular, las prendas vuelven al stock).
+
+FINANZAS  →  Aquí está tu contabilidad:
+             · Compras de mercancía: registras la compra al
+               proveedor y el costo de cada prenda se recalcula
+               solo (promedio ponderado). El stock sube.
+             · Gastos: arriendo, luz, transporte, empaque,
+               publicidad, sueldos… con foto del comprobante.
+             · Capital: aportes y retiros tuyos.
+             · Resumen: ingresos, costo de lo vendido, utilidad
+               bruta, gastos y UTILIDAD NETA (lo que de verdad
+               ganaste), saldo en caja, inventario y ROI.
+             · Por prenda: cuánto ganas con cada modelo y su
+               margen de ganancia.
+             · Reporte PDF del período y archivo CSV.
+
+CONFIGURACIÓN  →  Nombre de tu tienda, logo, teléfono, dirección,
+             texto del pie del recibo, cambio de PIN y respaldo.
+
+---------------------------------------------------------------------
+3. ENTRA DESDE TU CELULAR
+---------------------------------------------------------------------
+
+A) MISMA WIFI (en casa o en la tienda)
+   Abre en el navegador del celular:
+        http://192.168.101.7:3000
+
+   IMPORTANTE: la primera vez Windows puede mostrar una ventana
+   preguntando si permite el acceso → marca las dos casillas y
+   da ACEPTAR. Si no aparece, ejecuta esto en PowerShell como
+   Administrador:
+
+   New-NetFirewallRule -DisplayName "Tienda de Ropa (puerto 3000)" `
+     -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
+
+   Nota: si la IP de tu PC cambia, la nueva IP se ve en la
+   consola negra al abrir el programa, o en Configuración.
+
+B) DESDE CUALQUIER LUGAR (sin pagar nada, con Tailscale)
+   1. Instala Tailscale en el PC (ya lo tienes) y en el celular.
+   2. Entra con la misma cuenta en ambos.
+   3. En el celular abre:  http://100.91.54.18:3000
+   Funciona mientras el PC esté encendido, estés donde estés.
+
+C) COMO UNA APP
+   En el celular, menú del navegador → "Agregar a pantalla de
+   inicio". Queda con el ícono del programa y se abre a pantalla
+   completa.
+
+---------------------------------------------------------------------
+4. TUS DATOS Y RESPALDOS
+---------------------------------------------------------------------
+Todo vive en esta carpeta:
+        data\tienda.db       ← TODOS tus datos (catálogo, ventas,
+                               gastos, contabilidad)
+        data\fotos\          ← fotos de las prendas y el logo
+        backups\             ← copia automática cada día (30 días)
+
+RESPALDO MANUAL: Configuración → "Descargar respaldo ahora".
+Guarda ese archivo en un USB o en tu nube (Drive, OneDrive).
+
+RESTAURAR: cierra el programa, reemplaza data\tienda.db con el
+respaldo y vuelve a abrirlo.
+
+Nunca borres data\tienda.db si no quieres perder la información.
+
+---------------------------------------------------------------------
+5. QUE ARRANQUE SOLO CON WINDOWS (opcional)
+---------------------------------------------------------------------
+1. Win + R  →  escribe  shell:startup  →  Enter
+2. Copia un ACCESO DIRECTO de "iniciar.bat" en esa carpeta.
+
+Así el programa estará listo cada vez que enciendas la PC.
+
+---------------------------------------------------------------------
+6. SUBIRLO A LA NUBE (gratis, sin tarjeta, 24/7, sin tu PC)
+---------------------------------------------------------------------
+Tu tienda corre en internet con dirección HTTPS (tipo
+https://tienda-ropa.onrender.com). El programa lo ejecuta Render,
+los datos viven en Neon y el código se guarda en GitHub:
+todo gratis y ninguna cuenta pide tarjeta.
+
+Paso a paso completo:  abre el archivo  deploy\LEEME-NUBE.md
+
+Resumen rápido:
+1. Crea cuentas gratis en github.com, neon.tech y render.com
+   (solo correo electrónico).
+2. Subo el programa a GitHub desde esta PC (tú solo entras con
+   tu usuario cuando Windows abra el navegador).
+3. En Render creas el servicio desde el repositorio y pegas la
+   clave DATABASE_URL que te da Neon.
+4. Migramos tus datos con:
+      node deploy/nube.js exportar
+      $env:DATABASE_URL="postgres://..."
+      node deploy/nube.js importar respaldo-local.json
+5. Ábrela en el celular, entra con tu PIN y elige
+   "Compartir → Agregar a pantalla de inicio".
+
+OJO: la nube y este PC son bases de datos SEPARADAS. Usa una sola
+para registrar ventas (la nube es la oficial).
+
+---------------------------------------------------------------------
+7. PROBLEMAS FRECUENTES
+---------------------------------------------------------------------
+· "Puerto3000 ya en uso": cierra otra instancia del programa o
+  cambia el puerto con:  set PORT=3001  y vuelve a abrir iniciar.bat
+· Olvidaste el PIN: borra data\tienda.db (borra también tus datos)
+  y vuelve a crearlo. Para no perder datos, mejor restaura un
+  respaldo.
+· El celular no entra: revisa que el PC esté encendido, que estén
+  en la misma WiFi y que hayas aceptado el permiso de Windows.
+· El programa se ve raro: presiona Ctrl + F5 para recargar.
+
+---------------------------------------------------------------------
+Estructura del proyecto
+---------------------------------------------------------------------
+iniciar.bat        Lo que doble-clickeas para abrir
+server.js          Servidor
+src\               Base de datos, PDF, contabilidad y rutas
+views\             Pantallas
+public\            Estilos, scripts e íconos
+data\              Tus datos (nunca se suben a internet)
+backups\           Respaldos automáticos
+render.yaml        Configuración del servidor en la nube
+.github\           Trabajo que mantiene la tienda despierta
+deploy\            Guía y herramientas de la nube (ver deploy\LEEME-NUBE.md)

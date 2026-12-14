@@ -1,0 +1,180 @@
+<div class="page-head">
+  <div>
+    <h1>Inicio</h1>
+    <p>Hoy es <%= fechaLargo(hoy) %></p>
+  </div>
+  <div class="flex gap-s">
+    <a class="btn ghost" href="/finanzas">Ver finanzas</a>
+    <a class="btn" href="/ventas/nueva">+ Nueva venta</a>
+  </div>
+</div>
+
+<!-- KPI principales -->
+<div class="grid g5">
+  <div class="kpi dark">
+    <div class="et">Ventas de hoy</div>
+    <div class="vl"><%= money(hoyRes.ingresos) %></div>
+    <div class="sub"><%= hoyRes.ventas %> recibos · <%= hoyRes.unidades %> prendas</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Este mes</div>
+    <div class="vl"><%= money(mesRes.ingresos) %></div>
+    <div class="sub"><%= mesRes.ventas %> ventas · <%= mesRes.unidades %> prendas</div>
+  </div>
+  <div class="kpi <%= mesRes.utilidadNeta >= 0 ? 'pos' : 'neg' %>">
+    <div class="et">Utilidad neta del mes</div>
+    <div class="vl"><%= money(mesRes.utilidadNeta) %></div>
+    <div class="sub">margen <%= Math.round(mesRes.margenNeto) %>% · bruta <%= money(mesRes.utilidadBruta) %></div>
+  </div>
+  <div class="kpi pos">
+    <div class="et">Saldo en caja</div>
+    <div class="vl"><%= money(pos.caja) %></div>
+    <div class="sub">capital aportado <%= money(pos.capital) %></div>
+  </div>
+  <div class="kpi">
+    <div class="et">En inventario</div>
+    <div class="vl"><%= money(pos.inventario) %></div>
+    <div class="sub"><%= pos.inventarioUnd %> prendas en stock</div>
+  </div>
+</div>
+
+<!-- Semana, gastos, stock -->
+<div class="grid g4" style="margin-top:14px">
+  <div class="kpi">
+    <div class="et">Últimos 7 días</div>
+    <div class="vl"><%= money(semanaRes.ingresos) %></div>
+    <div class="sub">utilidad <%= money(semanaRes.utilidadNeta) %></div>
+  </div>
+  <div class="kpi">
+    <div class="et">Gastos del mes</div>
+    <div class="vl"><%= money(mesRes.gastosTotal) %></div>
+    <div class="sub"><%= mesRes.gastos.length %> categorías</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Utilidad histórica</div>
+    <div class="vl <%= utilHist >= 0 ? '' : 'neg-text' %>" style="<%= utilHist >= 0 ? 'color:var(--verde)' : 'color:var(--rojo)' %>"><%= money(utilHist) %></div>
+    <div class="sub">sobre <%= money(pos.capital) %> aportados</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Retorno (ROI)</div>
+    <div class="vl"><%= Math.round(roi * 10) / 10 %>%</div>
+    <div class="sub">ganancia ÷ capital invertido</div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px;align-items:start">
+
+  <!-- Últimos recibos -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Últimos recibos</h2>
+      <a class="btn ghost sm" href="/ventas">Ver todas</a>
+    </div>
+    <% if (!prendasRecientes.length) { %>
+      <div class="empty"><div class="big">🧾</div>Todavía no hay ventas.<br>
+        <a class="btn sm mt" href="/ventas/nueva">Hacer la primera venta</a></div>
+    <% } else { %>
+      <div class="list">
+        <% prendasRecientes.forEach(function(v){ %>
+          <a class="li" href="/ventas/<%= v.id %>">
+            <div class="ic">#<%= v.numero %></div>
+            <div class="tx">
+              <b><%= v.cliente || 'Cliente final' %></b>
+              <span><%= v.fecha_largo %> <%= v.hora %> · <%= v.unidades %> prendas</span>
+            </div>
+            <div class="amt"><%= money(v.total) %></div>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Top del mes -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Más rentables del mes</h2>
+      <a class="btn ghost sm" href="/finanzas?tab=prendas">Ver por prenda</a>
+    </div>
+    <% if (!top.length) { %>
+      <div class="empty"><div class="big">📈</div>Sin ventas este mes todavía.</div>
+    <% } else { %>
+      <div class="list">
+        <% top.forEach(function(t, i){ %>
+          <div class="li">
+            <div class="ic"><%= i + 1 %></div>
+            <div class="tx">
+              <b><%= t.nombre %></b>
+              <span><%= t.unidades %> unidades · <%= Math.round(t.margen) %>% de margen</span>
+            </div>
+            <div class="amt pos"><%= money(t.utilidad) %></div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:16px;align-items:start">
+
+  <!-- Stock bajo -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Stock bajo</h2>
+      <a class="btn ghost sm" href="/catalogo?filtro=bajos">Ver catálogo</a>
+    </div>
+    <% if (!stockBajo.length) { %>
+      <div class="empty"><div class="big">✅</div>Todo el inventario está en orden.</div>
+    <% } else { %>
+      <div class="list">
+        <% stockBajo.forEach(function(m){ %>
+          <a class="li" href="/catalogo/<%= m.id %>">
+            <div class="ic" style="overflow:hidden;padding:0">
+              <% if (m.foto) { %><img src="/fotos/<%= m.foto %>" style="width:100%;height:100%;object-fit:cover" alt=""><% } else { %><%= m.nombre.charAt(0) %><% } %>
+            </div>
+            <div class="tx">
+              <b><%= m.nombre %></b>
+              <span>quedan <%= m.stock %> unidades</span>
+            </div>
+            <span class="badge <%= m.stock <= 0 ? 'bad' : 'warn' %>"><%= m.stock <= 0 ? 'Agotado' : 'Stock bajo' %></span>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Movimientos -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Últimos movimientos</h2>
+      <a class="btn ghost sm" href="/finanzas?tab=gastos">Registrar gasto</a>
+    </div>
+    <% if (!movimientos.length) { %>
+      <div class="empty"><div class="big">💠</div>Sin movimientos todavía.</div>
+    <% } else { %>
+      <div class="list">
+        <% movimientos.forEach(function(m){ %>
+          <div class="li">
+            <div class="ic"><%= m.tipo === 'venta' ? '$' : (m.tipo === 'compra' ? '↓' : '−') %></div>
+            <div class="tx">
+              <b><%= m.titulo %></b>
+              <span><%= fechaLargo(m.fecha) %><%= m.extra ? ' · ' + m.extra : '' %></span>
+            </div>
+            <div class="amt <%= m.tipo === 'venta' ? 'pos' : 'neg' %>">
+              <%= m.tipo === 'venta' ? '+' : '−' %><%= money(Math.abs(m.monto)) %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h2>Resumen del negocio</h2></div>
+  <div class="grid g4">
+    <div><div class="small muted">Ventas históricas</div><div style="font-size:19px;font-weight:700"><%= money(pos.ventasHistoricas) %></div></div>
+    <div><div class="small muted">Compras de mercancía</div><div style="font-size:19px;font-weight:700"><%= money(pos.comprasHistoricas) %></div></div>
+    <div><div class="small muted">Gastos acumulados</div><div style="font-size:19px;font-weight:700"><%= money(pos.gastosHistoricos) %></div></div>
+    <div><div class="small muted">Modelos en catálogo</div><div style="font-size:19px;font-weight:700"><%= totalModelos %></div></div>
+  </div>
+</div>

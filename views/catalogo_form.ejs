@@ -1,0 +1,201 @@
+<div class="page-head">
+  <div>
+    <h1><%= modelo ? 'Editar modelo' : 'Nuevo modelo' %></h1>
+    <p><%= modelo ? 'Actualiza precios, costos y existencias.' : 'Agrega una prenda al catálogo con su precio y costo.' %></p>
+  </div>
+  <a class="btn ghost" href="/catalogo">← Catálogo</a>
+</div>
+
+<div class="grid g2" style="align-items:start">
+
+  <div class="card">
+    <div class="card-head"><h2>Datos de la prenda</h2></div>
+
+    <div class="field">
+      <label>Nombre del modelo *</label>
+      <input class="input" id="nombre" placeholder="Ej: Blusa manga larga" value="<%= modelo ? modelo.nombre : '' %>">
+    </div>
+
+    <div class="row">
+      <div class="field"><label>Código (SKU)</label>
+        <input class="input" id="sku" placeholder="Ej: BL-001" value="<%= modelo ? modelo.sku : '' %>"></div>
+      <div class="field"><label>Categoría</label>
+        <input class="input" id="categoria" list="cats" placeholder="Ej: Blusas"
+               value="<%= modelo ? modelo.categoria : '' %>">
+        <datalist id="cats">
+          <option>Camisas</option><option>Blusas</option><option>Pantalones</option><option>Vestidos</option>
+          <option>Faldas</option><option>Chaquetas</option><option>Sudaderas</option><option>Jeans</option>
+          <option>Ropa interior</option><option>Accesorios</option><option>Calzado</option><option>Otro</option>
+        </datalist></div>
+    </div>
+
+    <div class="row">
+      <div class="field"><label>Tallas</label>
+        <input class="input" id="tallas" placeholder="S, M, L, XL" value="<%= modelo ? modelo.tallas : '' %>"></div>
+      <div class="field"><label>Color</label>
+        <input class="input" id="color" placeholder="Ej: Negro" value="<%= modelo ? modelo.color : '' %>"></div>
+    </div>
+
+    <div class="row">
+      <div class="field"><label>Precio de venta (COP) *</label>
+        <input class="input" id="precio" inputmode="numeric" placeholder="89900"
+               value="<%= modelo ? modelo.precio : '' %>"></div>
+      <div class="field"><label>Costo (COP) *</label>
+        <input class="input" id="costo" inputmode="numeric" placeholder="45000"
+               value="<%= modelo ? modelo.costo : '' %>">
+        <div class="hint">Si compras por proveedor, registra la compra y el costo se calcula solo.</div></div>
+    </div>
+
+    <div class="row">
+      <div class="field"><label>Unidades en stock</label>
+        <input class="input" id="stock" inputmode="numeric" value="<%= modelo ? modelo.stock : 0 %>"></div>
+      <div class="field"><label>Avisar cuando queden</label>
+        <input class="input" id="stock_min" inputmode="numeric" value="<%= modelo ? modelo.stock_min : 3 %>"></div>
+    </div>
+
+    <% if (modelo) { %>
+      <div class="field">
+        <label>Estado</label>
+        <select class="input" id="activo">
+          <option value="1" <%= modelo.activo ? 'selected' : '' %>>Activo (visible y vendible)</option>
+          <option value="0" <%= !modelo.activo ? 'selected' : '' %>>Inactivo (oculto)</option>
+        </select>
+      </div>
+    <% } %>
+
+    <div class="err-box hidden" id="error"></div>
+
+    <div class="flex gap-s">
+      <button class="btn lg" id="guardar" style="flex:1">Guardar modelo</button>
+      <% if (modelo) { %><button class="btn danger lg" id="eliminar">Eliminar</button><% } %>
+    </div>
+  </div>
+
+  <div>
+    <!-- Foto -->
+    <div class="card">
+      <div class="card-head"><h2>Foto</h2></div>
+      <label class="foto-prev" id="prev">
+        <% if (modelo && modelo.foto) { %>
+          <img src="/fotos/<%= modelo.foto %>" alt="">
+        <% } else { %>
+          <span>Toca para elegir foto<br><span class="tiny muted">se toma desde la cámara en el celular</span></span>
+        <% } %>
+      </label>
+      <input type="file" id="foto" accept="image/*" capture="environment" class="hidden">
+      <div class="flex gap-s" style="margin-top:12px">
+        <button class="btn ghost sm" id="tomar" type="button">📷 Tomar foto</button>
+        <button class="btn ghost sm" id="quitar-foto" type="button">Quitar</button>
+      </div>
+      <p class="tiny muted" style="margin-top:10px">La imagen se reduce automáticamente antes de guardarse.</p>
+    </div>
+
+    <% if (modelo) { %>
+    <!-- Ajuste rápido de stock -->
+    <div class="card">
+      <div class="card-head"><h2>Ajustar existencias</h2></div>
+      <div class="flex gap-s">
+        <input class="input" id="ajuste" inputmode="numeric" value="1" style="width:80px;text-align:center">
+        <button class="btn sec" data-tipo="entrada" style="flex:1">＋ Entrada</button>
+        <button class="btn sec" data-tipo="salida" style="flex:1">－ Salida</button>
+      </div>
+      <p class="tiny muted" style="margin-top:9px">Stock actual: <b><%= modelo.stock %></b> unidades.</p>
+    </div>
+
+    <% if (ventas && ventas.length) { %>
+    <div class="card">
+      <div class="card-head"><h2>Últimas ventas de este modelo</h2></div>
+      <div class="list">
+        <% ventas.forEach(function(v){ %>
+          <a class="li" href="/ventas/<%= v.id %>">
+            <div class="ic">#<%= v.numero %></div>
+            <div class="tx"><b><%= v.cantidad %> unidades</b><span><%= fechaLargo(v.fecha) %></span></div>
+            <div class="amt pos"><%= money(v.importe) %></div>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
+    <% } %>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const id = <%= modelo ? modelo.id : 'null' %>;
+  let fotoNueva = null;
+
+  /* Foto */
+  const inputFoto = $('foto');
+  $('tomar').onclick = () => inputFoto.click();
+  $('prev').onclick = () => inputFoto.click();
+  inputFoto.onchange = async () => {
+    try {
+      fotoNueva = await leerFoto(inputFoto, 900, 0.78);
+      $('prev').innerHTML = '<img src="' + fotoNueva + '" alt="">';
+    } catch (e) { toast(e.message, true); }
+  };
+  $('quitar-foto').onclick = e => {
+    e.preventDefault();
+    fotoNueva = '';
+    $('prev').innerHTML = '<span>Foto quitada. Toca para elegir otra.</span>';
+    inputFoto.value = '';
+  };
+
+  /* Guardar */
+  $('guardar').onclick = async () => {
+    const err = $('error');
+    err.classList.add('hidden');
+    const datos = {
+      nombre: $('nombre').value.trim(),
+      sku: $('sku').value.trim(),
+      categoria: $('categoria').value.trim(),
+      tallas: $('tallas').value.trim(),
+      color: $('color').value.trim(),
+      precio: aEntero($('precio').value),
+      costo: aEntero($('costo').value),
+      stock: aEntero($('stock').value),
+      stock_min: aEntero($('stock_min').value) || 3
+    };
+    if ($('activo')) datos.activo = $('activo').value;
+    if (fotoNueva !== null && fotoNueva !== '') datos.foto = fotoNueva;
+    else if (fotoNueva === '') datos.foto = '';
+    if (!datos.nombre) { err.textContent = 'Escribe el nombre de la prenda.'; err.classList.remove('hidden'); return; }
+
+    const btn = $('guardar');
+    btn.disabled = true;
+    try {
+      const r = id ? await api('/catalogo/' + id, datos) : await api('/catalogo', datos);
+      toast('Modelo guardado');
+      location.href = '/catalogo/' + r.id;
+    } catch (e) {
+      err.textContent = e.message; err.classList.remove('hidden');
+      btn.disabled = false;
+    }
+  };
+
+  /* Eliminar */
+  if ($('eliminar')) $('eliminar').onclick = async () => {
+    const ok = await confirmar('Eliminar modelo',
+      'Si ya tiene ventas se desactiva (para no romper la contabilidad). Si no, se borra por completo.',
+      'Eliminar');
+    if (!ok) return;
+    try { await api('/catalogo/' + id + '/eliminar', {}); toast('Modelo eliminado'); location.href = '/catalogo'; }
+    catch (e) { toast(e.message, true); }
+  };
+
+  /* Ajuste de stock */
+  document.querySelectorAll('[data-tipo]').forEach(b => {
+    b.onclick = async () => {
+      const cantidad = aEntero($('ajuste').value);
+      if (cantidad < 1) return toast('Escribe una cantidad válida', true);
+      try {
+        const r = await api('/catalogo/' + id + '/stock', { tipo: b.dataset.tipo, cantidad });
+        toast('Stock actualizado: ' + r.stock + ' unidades');
+        setTimeout(() => location.reload(), 500);
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+})();
+</script>

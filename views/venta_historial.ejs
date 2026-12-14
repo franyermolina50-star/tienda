@@ -1,0 +1,81 @@
+<div class="page-head">
+  <div>
+    <h1>Ventas</h1>
+    <p>Historial de recibos emitidos.</p>
+  </div>
+  <div class="flex gap-s">
+    <a class="btn ghost" href="/ventas.csv?rango=<%= rango.clave %>&desde=<%= rango.desde %>&hasta=<%= rango.hasta %>">Exportar CSV</a>
+    <a class="btn" href="/ventas/nueva">+ Nueva venta</a>
+  </div>
+</div>
+
+<div class="grid g3">
+  <div class="kpi dark">
+    <div class="et">Total del período</div>
+    <div class="vl"><%= money(totales.total) %></div>
+    <div class="sub"><%= rango.etiqueta %></div>
+  </div>
+  <div class="kpi">
+    <div class="et">Prendas vendidas</div>
+    <div class="vl"><%= totales.und %></div>
+    <div class="sub">unidades</div>
+  </div>
+  <div class="kpi">
+    <div class="et">Recibos</div>
+    <div class="vl"><%= ventas.length %></div>
+    <div class="sub">en el período</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <form method="get" action="/ventas" class="flex wrap gap-s" style="justify-content:space-between">
+    <div class="pill-group">
+      <a class="pill <%= rango.clave === 'hoy' ? 'on' : '' %>" href="/ventas?rango=hoy&q=<%= q %>">Hoy</a>
+      <a class="pill <%= rango.clave === 'semana' ? 'on' : '' %>" href="/ventas?rango=semana&q=<%= q %>">7 días</a>
+      <a class="pill <%= rango.clave === 'mes' ? 'on' : '' %>" href="/ventas?rango=mes&q=<%= q %>">Este mes</a>
+      <a class="pill <%= rango.clave === 'trimestre' ? 'on' : '' %>" href="/ventas?rango=trimestre&q=<%= q %>">3 meses</a>
+      <a class="pill <%= rango.clave === 'todo' ? 'on' : '' %>" href="/ventas?rango=todo&q=<%= q %>">Todo</a>
+    </div>
+    <div class="flex gap-s">
+      <input class="input" name="q" value="<%= q %>" placeholder="Buscar cliente, teléfono o No."
+             style="width:210px;padding:9px 12px">
+      <input class="input" type="date" name="desde" value="<%= rango.desde %>" style="width:150px;padding:9px 10px">
+      <input class="input" type="date" name="hasta" value="<%= rango.hasta %>" style="width:150px;padding:9px 10px">
+      <button class="btn sec" type="submit">Filtrar</button>
+    </div>
+  </form>
+
+  <div class="divider"></div>
+
+  <% if (!ventas.length) { %>
+    <div class="empty"><div class="big">🧾</div>No hay ventas en este período.</div>
+  <% } else { %>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Recibo</th><th>Fecha</th><th>Cliente</th>
+            <th class="r">Und.</th><th class="r">Total</th><th>Estado</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% ventas.forEach(function(v){ %>
+            <tr>
+              <td><b>No. <%= String(v.numero).padStart(5, '0') %></b></td>
+              <td class="small"><%= v.fecha_largo %><br><span class="muted"><%= v.hora %></span></td>
+              <td><%= v.cliente || 'Cliente final' %>
+                <% if (v.telefono) { %><br><span class="small muted"><%= v.telefono %></span><% } %></td>
+              <td class="r"><%= v.unidades %></td>
+              <td class="r"><b><%= money(v.total) %></b></td>
+              <td>
+                <% if (v.estado === 'pagada') { %><span class="badge ok"><span class="dot"></span>Pagada</span>
+                <% } else { %><span class="badge bad"><span class="dot"></span>Anulada</span><% } %>
+              </td>
+              <td class="r"><a class="btn ghost sm" href="/ventas/<%= v.id %>">Ver</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

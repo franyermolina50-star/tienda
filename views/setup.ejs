@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14151a">
+<title>Crear PIN · Mi Tienda</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="acceso">
+  <div class="caja">
+    <div class="marca-gr">T</div>
+    <h1>Primero: crea tu PIN</h1>
+    <p class="sub">Será la contraseña de acceso desde tu PC y desde el celular. De 4 a 6 dígitos.</p>
+    <% if (error) { %><div class="err-box"><%= error %></div><% } %>
+    <form method="post" action="/setup">
+      <div class="field">
+        <label>PIN</label>
+        <input class="pin-input" type="password" name="pin" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="new-password" autofocus placeholder="••••">
+      </div>
+      <div class="field">
+        <label>Repite el PIN</label>
+        <input class="pin-input" type="password" name="pin2" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="new-password" placeholder="••••">
+      </div>
+      <button class="btn lg block" type="submit">Crear y entrar</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

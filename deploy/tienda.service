@@ -1,0 +1,25 @@
+[Unit]
+Description=Programa de Ropa (ventas, recibos en PDF y contabilidad)
+After=network.target
+
+[Service]
+Type=simple
+User=tienda
+Group=tienda
+WorkingDirectory=/opt/tienda
+EnvironmentFile=-/etc/tienda.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Seguridad basica: solo escribe en sus carpetas de datos
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/tienda/data /opt/tienda/backups
+
+[Install]
+WantedBy=multi-user.target
