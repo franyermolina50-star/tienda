@@ -171,7 +171,7 @@
     try {
       const r = id ? await api('/catalogo/' + id, datos) : await api('/catalogo', datos);
       toast('Modelo guardado');
-      location.href = '/catalogo/' + r.id;
+      location.href = '/catalogo/' + (r.id || id);
     } catch (e) {
       err.textContent = e.message; err.classList.remove('hidden');
       btn.disabled = false;

@@ -136,6 +136,7 @@ router.get('/ventas', async (req, res) => {
 
 /* ---------- Detalle de venta ---------- */
 async function cargarVenta(id) {
+  if (!/^\d+$/.test(String(id))) return null;   // id inválido → evita error 500 en PostgreSQL
   const venta = await get('SELECT * FROM ventas WHERE id = ?', id);
   if (!venta) return null;
   const items = await all('SELECT * FROM venta_items WHERE venta_id = ?', id);
@@ -205,6 +206,7 @@ router.get('/ventas/:id/texto', async (req, res) => {
 
 /* ---------- Anular ---------- */
 router.post('/ventas/:id/anular', async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(400).json({ error: 'La venta no existe' });
   try {
     const r = await tx(async () => {
       const v = await get('SELECT * FROM ventas WHERE id = ?', req.params.id);
@@ -225,6 +227,7 @@ router.post('/ventas/:id/anular', async (req, res) => {
 
 /* ---------- Eliminar (borrado definitivo) ---------- */
 router.post('/ventas/:id/eliminar', async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(400).json({ error: 'La venta no existe' });
   try {
     await tx(async () => {
       const v = await get('SELECT * FROM ventas WHERE id = ?', req.params.id);

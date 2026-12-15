@@ -47,6 +47,8 @@ router.get('/catalogo/nuevo', async (req, res) => {
 });
 
 router.get('/catalogo/:id', async (req, res) => {
+  // Id inválido (p. ej. "undefined") → en PostgreSQL esto sería un error 500
+  if (!/^\d+$/.test(String(req.params.id))) return res.redirect('/catalogo');
   const modelo = await get('SELECT * FROM modelos WHERE id = ?', req.params.id);
   if (!modelo) return res.redirect('/catalogo');
   const ventas = await all(`
@@ -96,6 +98,7 @@ router.post('/catalogo', async (req, res) => {
 });
 
 router.post('/catalogo/:id', async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe' });
   const modelo = await get('SELECT * FROM modelos WHERE id = ?', req.params.id);
   if (!modelo) return res.status(404).json({ error: 'No existe' });
   const err = validar(req);
@@ -103,9 +106,12 @@ router.post('/catalogo/:id', async (req, res) => {
   if ('foto' in req.body && req.body.foto && !imagenLegible(req.body.foto)) {
     return res.status(400).json({ error: 'No se pudo leer la imagen. Prueba con otra foto (JPG o PNG) o tómala con la cámara.' });
   }
-  await run(`UPDATE modelos SET sku=?, nombre=?, categoria=?, tallas=?, color=?, precio=?, costo=?, stock_min=?, activo=? WHERE id=?`,
+  // La cantidad de unidades del formulario también se aplica al editar
+  const stockNuevo = parseInt(leerParam(req, 'stock', ''), 10);
+  await run(`UPDATE modelos SET sku=?, nombre=?, categoria=?, tallas=?, color=?, precio=?, costo=?, stock=?, stock_min=?, activo=? WHERE id=?`,
     leerParam(req, 'sku'), leerParam(req, 'nombre'), leerParam(req, 'categoria'), leerParam(req, 'tallas'),
     leerParam(req, 'color'), parseInt(leerParam(req, 'precio', '0'), 10), parseInt(leerParam(req, 'costo', '0'), 10),
+    Number.isFinite(stockNuevo) ? stockNuevo : Number(modelo.stock) || 0,
     parseInt(leerParam(req, 'stock_min', '3'), 10), req.body.activo === '0' ? 0 : 1, modelo.id);
   if ('foto' in req.body && req.body.foto) {
     const arch = await guardarImagen(req.body.foto, 'modelo_' + modelo.id + '.jpg');
@@ -113,10 +119,11 @@ router.post('/catalogo/:id', async (req, res) => {
   } else if ('foto' in req.body) {
     await run("UPDATE modelos SET foto='' WHERE id=?", modelo.id);
   }
-  res.json({ ok: true });
+  res.json({ ok: true, id: modelo.id });
 });
 
 router.post('/catalogo/:id/stock', async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe' });
   const modelo = await get('SELECT * FROM modelos WHERE id = ?', req.params.id);
   if (!modelo) return res.status(404).json({ error: 'No existe' });
   const tipo = leerParam(req, 'tipo', 'fijo');
@@ -130,6 +137,7 @@ router.post('/catalogo/:id/stock', async (req, res) => {
 });
 
 router.post('/catalogo/:id/eliminar', async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe' });
   const usado = await get('SELECT COUNT(*) AS c FROM venta_items WHERE modelo_id = ?', req.params.id);
   if (usado && usado.c > 0) {
     // Si ya se vendió, se desactiva para no romper la contabilidad histórica
