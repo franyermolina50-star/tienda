@@ -223,6 +223,29 @@ router.post('/ventas/:id/anular', async (req, res) => {
   }
 });
 
+/* ---------- Eliminar (borrado definitivo) ---------- */
+router.post('/ventas/:id/eliminar', async (req, res) => {
+  try {
+    await tx(async () => {
+      const v = await get('SELECT * FROM ventas WHERE id = ?', req.params.id);
+      if (!v) throw new Error('La venta no existe');
+      const items = await all('SELECT * FROM venta_items WHERE venta_id = ?', v.id);
+      // Si estaba pagada, las prendas vuelven al inventario.
+      // Si estaba anulada, ya se devolvieron al anularla.
+      if (v.estado === 'pagada') {
+        for (const i of items) {
+          if (i.modelo_id) await run('UPDATE modelos SET stock = stock + ? WHERE id = ?', i.cantidad, i.modelo_id);
+        }
+      }
+      await run('DELETE FROM venta_items WHERE venta_id = ?', v.id);
+      await run('DELETE FROM ventas WHERE id = ?', v.id);
+    });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 /* ---------- Exportar CSV ---------- */
 router.get('/ventas.csv', async (req, res) => {
   const rango = rangoFechas(leerParam(req, 'rango', 'todo'), leerParam(req, 'desde'), leerParam(req, 'hasta'));

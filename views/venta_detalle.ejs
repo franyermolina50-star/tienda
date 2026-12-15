@@ -84,7 +84,10 @@
     <button class="btn ghost" id="whatsapp">Enviar por WhatsApp</button>
     <% if (venta.estado === 'pagada') { %>
       <button class="btn danger" id="anular" style="margin-left:auto">Anular venta</button>
+    <% } else { %>
+      <span style="margin-left:auto"></span>
     <% } %>
+    <button class="btn danger" id="eliminar-venta">Eliminar venta</button>
   </div>
 </div>
 
@@ -106,4 +109,16 @@ document.getElementById('anular').onclick = async () => {
   } catch (e) { toast(e.message, true); }
 };
 <% } %>
+
+document.getElementById('eliminar-venta').onclick = async () => {
+  const ok = await confirmar('Eliminar venta',
+    'Se borrará definitivamente este recibo. Las prendas volverán al inventario y los totales quedarán en cero. Esta acción no se puede deshacer.',
+    'Eliminar');
+  if (!ok) return;
+  try {
+    await api('/ventas/<%= venta.id %>/eliminar', {});
+    toast('Venta eliminada');
+    location.href = '/ventas';
+  } catch (e) { toast(e.message, true); }
+};
 </script>

@@ -26,9 +26,15 @@
     let r;
     try { r = await fetch(url, opciones); }
     catch (e) { throw new Error('No hay conexión con el servidor'); }
+    const txt = await r.text().catch(() => '');
     let j = null;
-    try { j = await r.json(); } catch (_) { /* sin cuerpo */ }
-    if (!r.ok) throw new Error((j && j.error) || 'Ocurrió un error');
+    try { j = JSON.parse(txt); } catch (_) { /* sin cuerpo JSON */ }
+    if (!r.ok) {
+      if (j && j.error) throw new Error(j.error);
+      // Si el servidor respondió HTML con el motivo, lo mostramos tal cual
+      const m = txt.match(/<p class="err">([\s\S]*?)<\/p>/) || txt.match(/"error"\s*:\s*"([^"]+)"/);
+      throw new Error(m ? m[1].replace(/<[^>]+>/g, '').trim() : 'Ocurrió un error (HTTP ' + r.status + ')');
+    }
     return j || {};
   };
 
@@ -59,25 +65,34 @@
     return new Promise((resolve, reject) => {
       const archivo = input.files && input.files[0];
       if (!archivo) return resolve('');
-      if (!/^image\//.test(archivo.type)) return reject(new Error('Selecciona un archivo de imagen'));
+      // No exigimos el tipo: algunos celulares no lo informan (o traen HEIC)
       const lector = new FileReader();
-      lector.onerror = () => reject(new Error('No se pudo leer la imagen'));
+      lector.onerror = () => reject(new Error('No se pudo leer el archivo de imagen'));
       lector.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('La imagen está dañada'));
-        img.onload = () => {
-          let w = img.width, h = img.height;
-          if (w > maxLado || h > maxLado) {
-            const esc = Math.min(maxLado / w, maxLado / h);
-            w = Math.round(w * esc); h = Math.round(h * esc);
-          }
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(c.toDataURL('image/jpeg', calidad));
+        const original = lector.result;
+        const sinDecodificar = () => {
+          // Respaldo: si el navegador no puede decodificar (p. ej. HEIC),
+          // enviamos el archivo tal cual y el servidor guarda el formato real.
+          if (/^data:image\//i.test(original) && original.length > 100) return resolve(original);
+          reject(new Error('No se pudo leer la imagen. Prueba con otra foto (JPG o PNG) o tómala con la cámara.'));
         };
-        img.src = lector.result;
+        const img = new Image();
+        img.onerror = sinDecodificar;
+        img.onload = () => {
+          try {
+            let w = img.width, h = img.height;
+            if (w > maxLado || h > maxLado) {
+              const esc = Math.min(maxLado / w, maxLado / h);
+              w = Math.round(w * esc); h = Math.round(h * esc);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', calidad));
+          } catch (_) { sinDecodificar(); }
+        };
+        img.src = original;
       };
       lector.readAsDataURL(archivo);
     });

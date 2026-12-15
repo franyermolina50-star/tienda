@@ -1,7 +1,7 @@
 // Catálogo de modelos: CRUD, fotos y ajustes de stock
 const express = require('express');
 const { all, get, run, cfgGet, cfgTodo } = require('../db');
-const { guardarImagen } = require('../fotos');
+const { guardarImagen, imagenLegible } = require('../fotos');
 const { render } = require('../render');
 const { leerParam, hoy, ahora, money, fechaLargo } = require('../util');
 
@@ -71,7 +71,11 @@ function validar(req) {
 
 router.post('/catalogo', async (req, res) => {
   const err = validar(req);
-  if (err) return res.status(400).send('<p class="err">' + err + '</p>');
+  if (err) return res.status(400).json({ error: err });
+  // Si trae foto, verificamos que se pueda leer ANTES de crear el modelo
+  if (req.body.foto && !imagenLegible(req.body.foto)) {
+    return res.status(400).json({ error: 'No se pudo leer la imagen. Prueba con otra foto (JPG o PNG) o tómala con la cámara.' });
+  }
   const nombre = leerParam(req, 'nombre');
   const sku = leerParam(req, 'sku');
   const categoria = leerParam(req, 'categoria');
@@ -96,6 +100,9 @@ router.post('/catalogo/:id', async (req, res) => {
   if (!modelo) return res.status(404).json({ error: 'No existe' });
   const err = validar(req);
   if (err) return res.status(400).json({ error: err });
+  if ('foto' in req.body && req.body.foto && !imagenLegible(req.body.foto)) {
+    return res.status(400).json({ error: 'No se pudo leer la imagen. Prueba con otra foto (JPG o PNG) o tómala con la cámara.' });
+  }
   await run(`UPDATE modelos SET sku=?, nombre=?, categoria=?, tallas=?, color=?, precio=?, costo=?, stock_min=?, activo=? WHERE id=?`,
     leerParam(req, 'sku'), leerParam(req, 'nombre'), leerParam(req, 'categoria'), leerParam(req, 'tallas'),
     leerParam(req, 'color'), parseInt(leerParam(req, 'precio', '0'), 10), parseInt(leerParam(req, 'costo', '0'), 10),

@@ -165,9 +165,9 @@
           </div>
           <div class="ctrl">
             <div class="stepper">
-              <button data-act="menos">−</button>
-              <span>${c.cantidad}</span>
-              <button data-act="mas">+</button>
+              <button data-act="menos" type="button">−</button>
+              <input data-act="cantidad" inputmode="numeric" value="${c.cantidad}" aria-label="Cantidad" onfocus="this.select()">
+              <button data-act="mas" type="button">+</button>
             </div>
             <input class="price-in" data-act="precio" inputmode="numeric" value="${c.precio}" onfocus="this.select()">
           </div>
@@ -181,8 +181,9 @@
   $('lista-carrito').addEventListener('click', e => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
-    const i = Number(btn.closest('.ci').dataset.i);
     const act = btn.dataset.act;
+    if (act === 'cantidad') return;   // es el campo donde escribes: no repintar (perdería el foco)
+    const i = Number(btn.closest('.ci').dataset.i);
     if (act === 'quitar') carrito.splice(i, 1);
     if (act === 'mas') carrito[i].cantidad++;
     if (act === 'menos') { carrito[i].cantidad--; if (carrito[i].cantidad < 1) carrito.splice(i, 1); }
@@ -190,13 +191,28 @@
   });
   $('lista-carrito').addEventListener('input', e => {
     const inp = e.target.closest('[data-act="precio"]');
-    if (!inp) return;
-    const i = Number(inp.closest('.ci').dataset.i);
-    carrito[i].precio = Math.max(0, aEntero(inp.value));
-    totales();
+    if (inp) {
+      const i = Number(inp.closest('.ci').dataset.i);
+      carrito[i].precio = Math.max(0, aEntero(inp.value));
+      totales();
+      return;
+    }
+    // Cantidad: se puede escribir cualquier número de unidades
+    const cant = e.target.closest('[data-act="cantidad"]');
+    if (cant) {
+      const i = Number(cant.closest('.ci').dataset.i);
+      if (carrito[i]) { carrito[i].cantidad = aEntero(cant.value); totales(); }
+    }
   });
   $('lista-carrito').addEventListener('blur', e => {
     if (e.target.matches('[data-act="precio"]')) pintar();
+    if (e.target.matches('[data-act="cantidad"]')) {
+      const i = Number(e.target.closest('.ci').dataset.i);
+      if (carrito[i]) {
+        if (carrito[i].cantidad < 1) carrito[i].cantidad = 1;   // mínimo 1 unidad
+        pintar();
+      }
+    }
   }, true);
   $('lista-carrito').addEventListener('change', e => {
     const sel = e.target.closest('[data-act="talla"]');
