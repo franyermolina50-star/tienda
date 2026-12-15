@@ -111,14 +111,11 @@ document.getElementById('anular').onclick = async () => {
 <% } %>
 
 document.getElementById('eliminar-venta').onclick = async () => {
-  const ok = await confirmar('Eliminar venta',
-    'Se borrará definitivamente este recibo. Las prendas volverán al inventario y los totales quedarán en cero. Esta acción no se puede deshacer.',
-    'Eliminar');
+  const ok = await eliminarConClave('Eliminar venta',
+    'Se borrará definitivamente este recibo. Las prendas volverán al inventario y los totales quedarán en cero. Escribe tu clave para confirmar.',
+    '/ventas/<%= venta.id %>/eliminar', {});
   if (!ok) return;
-  try {
-    await api('/ventas/<%= venta.id %>/eliminar', {});
-    toast('Venta eliminada');
-    location.href = '/ventas';
-  } catch (e) { toast(e.message, true); }
+  toast('Venta eliminada');
+  location.href = '/ventas';
 };
 </script>

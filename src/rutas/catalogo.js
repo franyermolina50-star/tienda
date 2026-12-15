@@ -4,6 +4,7 @@ const { all, get, run, cfgGet, cfgTodo } = require('../db');
 const { guardarImagen, imagenLegible } = require('../fotos');
 const { render } = require('../render');
 const { leerParam, hoy, ahora, money, fechaLargo } = require('../util');
+const { exigePin } = require('../auth');
 
 const router = express.Router();
 
@@ -136,7 +137,7 @@ router.post('/catalogo/:id/stock', async (req, res) => {
   res.json({ ok: true, stock });
 });
 
-router.post('/catalogo/:id/eliminar', async (req, res) => {
+router.post('/catalogo/:id/eliminar', exigePin, async (req, res) => {
   if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe' });
   const usado = await get('SELECT COUNT(*) AS c FROM venta_items WHERE modelo_id = ?', req.params.id);
   if (usado && usado.c > 0) {

@@ -180,12 +180,12 @@
 
   /* Eliminar */
   if ($('eliminar')) $('eliminar').onclick = async () => {
-    const ok = await confirmar('Eliminar modelo',
-      'Si ya tiene ventas se desactiva (para no romper la contabilidad). Si no, se borra por completo.',
-      'Eliminar');
+    const ok = await eliminarConClave('Eliminar modelo',
+      'Si ya tiene ventas se desactiva (para no romper la contabilidad). Si no, se borra por completo. Escribe tu clave para confirmar.',
+      '/catalogo/' + id + '/eliminar', {});
     if (!ok) return;
-    try { await api('/catalogo/' + id + '/eliminar', {}); toast('Modelo eliminado'); location.href = '/catalogo'; }
-    catch (e) { toast(e.message, true); }
+    toast('Modelo eliminado');
+    location.href = '/catalogo';
   };
 
   /* Ajuste de stock */

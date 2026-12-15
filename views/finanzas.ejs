@@ -286,6 +286,7 @@
             </div>
             <div class="amt neg"><%= money(c.total) %></div>
             <a class="btn ghost sm" href="/compras/<%= c.id %>/pdf">PDF</a>
+            <button class="icon-btn" data-delc="<%= c.id %>" title="Eliminar compra">✕</button>
           </div>
         <% }) %>
       </div>
@@ -408,6 +409,7 @@
             </div>
             <div class="amt <%= k.tipo === 'aporte' ? 'pos' : 'neg' %>">
               <%= k.tipo === 'aporte' ? '+' : '−' %><%= money(k.monto) %></div>
+            <button class="icon-btn" data-delk="<%= k.id %>" title="Eliminar movimiento">✕</button>
           </div>
         <% }) %>
       </div>
@@ -477,6 +479,18 @@
         location.reload();
       } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
     };
+
+    /* Eliminar compra registrada (pide la clave) */
+    document.querySelectorAll('[data-delc]').forEach(b => {
+      b.onclick = async () => {
+        const ok = await eliminarConClave('Eliminar compra',
+          'Se eliminará esta compra y la mercancía saldrá del inventario. Escribe tu clave para confirmar.',
+          '/compras/' + b.dataset.delc + '/eliminar', {});
+        if (!ok) return;
+        toast('Compra eliminada');
+        location.reload();
+      };
+    });
   }
 
   /* ===== Gastos ===== */
@@ -501,10 +515,12 @@
     };
     document.querySelectorAll('[data-del]').forEach(b => {
       b.onclick = async () => {
-        const ok = await confirmar('Eliminar gasto', 'Se quitará este gasto del resumen financiero.', 'Eliminar');
+        const ok = await eliminarConClave('Eliminar gasto',
+          'Se quitará este gasto del resumen financiero. Escribe tu clave para confirmar.',
+          '/gastos/' + b.dataset.del + '/eliminar', {});
         if (!ok) return;
-        try { await api('/gastos/' + b.dataset.del + '/eliminar', {}); toast('Gasto eliminado'); location.reload(); }
-        catch (e) { toast(e.message, true); }
+        toast('Gasto eliminado');
+        location.reload();
       };
     });
   }
@@ -523,6 +539,18 @@
         location.reload();
       } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
     };
+
+    /* Eliminar movimiento de capital (pide la clave) */
+    document.querySelectorAll('[data-delk]').forEach(b => {
+      b.onclick = async () => {
+        const ok = await eliminarConClave('Eliminar movimiento',
+          'Se quitará este aporte o retiro del capital. Escribe tu clave para confirmar.',
+          '/capital/' + b.dataset.delk + '/eliminar', {});
+        if (!ok) return;
+        toast('Movimiento eliminado');
+        location.reload();
+      };
+    });
   }
 })();
 </script>

@@ -91,6 +91,20 @@ async function requierePin(req, res, next) {
   }
 }
 
+// Exige la clave (el mismo PIN de inicio) en el cuerpo de la petición.
+// Se usa en TODAS las eliminaciones: si la clave falta o no coincide, responde 401.
+async function exigePin(req, res, next) {
+  try {
+    const pin = req.body && req.body.pin;
+    if (!pin || !verifyPin(String(pin), await cfgGet('pin'))) {
+      return res.status(401).json({ error: 'La clave es incorrecta' });
+    }
+    next();
+  } catch (e) {
+    next(e);
+  }
+}
+
 /* ---------------- Bloqueo progresivo de intentos (antifuerza bruta) ---------------- */
 // 8 intentos fallidos en 15 minutos bloquean esa IP 5 minutos,
 // y cada fallo posterior duplica el bloqueo hasta 60 minutos.
@@ -157,6 +171,6 @@ setInterval(limpiarSesionesViejas, 24 * 3600 * 1000).unref();
 
 module.exports = {
   hashPin, verifyPin, pinConfigurado, crearPin, cambiarPin,
-  crearSesion, sesionValida, destruirSesion, leerCookies, requiereSesion, requierePin,
+  crearSesion, sesionValida, destruirSesion, leerCookies, requiereSesion, requierePin, exigePin,
   marcaFalloPin, limpiaFallosPin, bloqueadoPin, cookieSid, cookieBorrar
 };

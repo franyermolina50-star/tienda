@@ -30,10 +30,15 @@
     let j = null;
     try { j = JSON.parse(txt); } catch (_) { /* sin cuerpo JSON */ }
     if (!r.ok) {
-      if (j && j.error) throw new Error(j.error);
+      let err;
+      if (j && j.error) err = new Error(j.error);
       // Si el servidor respondió HTML con el motivo, lo mostramos tal cual
-      const m = txt.match(/<p class="err">([\s\S]*?)<\/p>/) || txt.match(/"error"\s*:\s*"([^"]+)"/);
-      throw new Error(m ? m[1].replace(/<[^>]+>/g, '').trim() : 'Ocurrió un error (HTTP ' + r.status + ')');
+      else {
+        const m = txt.match(/<p class="err">([\s\S]*?)<\/p>/) || txt.match(/"error"\s*:\s*"([^"]+)"/);
+        err = new Error(m ? m[1].replace(/<[^>]+>/g, '').trim() : 'Ocurrió un error (HTTP ' + r.status + ')');
+      }
+      err.status = r.status;
+      throw err;
     }
     return j || {};
   };
@@ -51,11 +56,71 @@
         '<button class="btn" style="flex:1" id="m-si">' + (textoOk || 'Aceptar') + '</button>' +
         '</div>';
       bg.classList.add('on');
-      const cerrar = v => { bg.classList.remove('on'); resolve(v); };
+      document.body.classList.add('sin-scroll');
+      const cerrar = v => { bg.classList.remove('on'); document.body.classList.remove('sin-scroll'); resolve(v); };
       md.querySelector('#m-no').onclick = () => cerrar(false);
       md.querySelector('#m-si').onclick = () => cerrar(true);
       bg.onclick = e => { if (e.target === bg) cerrar(false); };
     });
+  };
+
+  /* ---------- Pedir la clave (PIN) para eliminar ---------- */
+  window.pedirClave = function (titulo, mensaje, textoOk) {
+    return new Promise(resolve => {
+      const bg = document.getElementById('modal-bg');
+      const md = document.getElementById('modal');
+      md.innerHTML =
+        '<h3>' + titulo + '</h3>' +
+        '<div class="sub">' + mensaje + '</div>' +
+        '<input class="input" id="m-pin" type="password" inputmode="numeric" autocomplete="off" ' +
+        'placeholder="••••" style="text-align:center;letter-spacing:.35em;font-size:21px;font-weight:700">' +
+        '<div class="err-box hidden" id="m-pin-err" style="margin-top:10px"></div>' +
+        '<div class="flex" style="gap:9px;margin-top:14px">' +
+        '<button class="btn ghost" style="flex:1" id="m-no">Cancelar</button>' +
+        '<button class="btn danger" style="flex:1" id="m-ok">' + (textoOk || 'Continuar') + '</button>' +
+        '</div>';
+      bg.classList.add('on');
+      document.body.classList.add('sin-scroll');
+      let cerrado = false;
+      const cerrar = v => {
+        if (cerrado) return;
+        cerrado = true;
+        bg.classList.remove('on');
+        document.body.classList.remove('sin-scroll');
+        resolve(v);
+      };
+      md.querySelector('#m-no').onclick = () => cerrar(null);
+      bg.onclick = e => { if (e.target === bg) cerrar(null); };
+      const inp = md.querySelector('#m-pin');
+      const err = md.querySelector('#m-pin-err');
+      const fallo = msg => { err.textContent = msg; err.classList.remove('hidden'); inp.focus(); };
+      const aceptar = () => {
+        const v = inp.value.trim();
+        if (!v) return fallo('Escribe tu clave para continuar.');
+        cerrar(v);
+      };
+      md.querySelector('#m-ok').onclick = aceptar;
+      inp.onkeydown = e => { if (e.key === 'Enter') aceptar(); };
+      setTimeout(() => inp.focus(), 60);
+    });
+  };
+
+  /* Eliminar algo pidiendo la clave: si falla, vuelve a pedirla */
+  window.eliminarConClave = async function (titulo, mensaje, ruta, cuerpo) {
+    for (let intento = 0; intento < 6; intento++) {
+      const pin = await window.pedirClave(titulo, mensaje, 'Eliminar');
+      if (pin === null) return false;   // cancelado
+      try {
+        await window.api(ruta, Object.assign({}, cuerpo || {}, { pin }));
+        return true;
+      } catch (e) {
+        if (e && e.status === 401) { toast('La clave es incorrecta', true); continue; }   // volver a pedirla
+        toast(e.message, true);
+        return false;
+      }
+    }
+    toast('Demasiados intentos con la clave. Inténtalo de nuevo.', true);
+    return false;
   };
 
   /* ---------- Fotos: comprimir antes de subir ---------- */

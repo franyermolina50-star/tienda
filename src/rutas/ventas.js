@@ -3,6 +3,7 @@ const express = require('express');
 const { all, get, run, tx, cfgTodo } = require('../db');
 const { render, renderSinLayout } = require('../render');
 const { money, moneyPlain, hoy, ahora, fechaLargo, horaDe, leerParam, rangoFechas } = require('../util');
+const { exigePin } = require('../auth');
 const pdf = require('../pdf');
 
 const router = express.Router();
@@ -226,7 +227,7 @@ router.post('/ventas/:id/anular', async (req, res) => {
 });
 
 /* ---------- Eliminar (borrado definitivo) ---------- */
-router.post('/ventas/:id/eliminar', async (req, res) => {
+router.post('/ventas/:id/eliminar', exigePin, async (req, res) => {
   if (!/^\d+$/.test(String(req.params.id))) return res.status(400).json({ error: 'La venta no existe' });
   try {
     await tx(async () => {

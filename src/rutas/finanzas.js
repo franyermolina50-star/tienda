@@ -4,6 +4,7 @@ const { all, get, run, tx, cfgTodo } = require('../db');
 const { guardarImagen } = require('../fotos');
 const { render } = require('../render');
 const { money, moneyPlain, hoy, leerParam, rangoFechas, fechaLargo } = require('../util');
+const { exigePin } = require('../auth');
 const fin = require('../finanzas');
 const pdf = require('../pdf');
 
@@ -133,11 +134,33 @@ router.post('/gastos', async (req, res) => {
   res.json({ ok: true, id });
 });
 
-router.post('/gastos/:id/eliminar', async (req, res) => {
+router.post('/gastos/:id/eliminar', exigePin, async (req, res) => {
   const g = await get('SELECT * FROM gastos WHERE id = ?', req.params.id);
   if (!g) return res.status(404).json({ error: 'No existe' });
   await run('DELETE FROM gastos WHERE id = ?', g.id);
   res.json({ ok: true });
+});
+
+/* ---------- Eliminar compra (pide la clave) ---------- */
+router.post('/compras/:id/eliminar', exigePin, async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe' });
+  const c = await get('SELECT * FROM compras WHERE id = ?', req.params.id);
+  if (!c) return res.status(404).json({ error: 'No existe' });
+  try {
+    await tx(async () => {
+      const items = await all('SELECT * FROM compra_items WHERE compra_id = ?', c.id);
+      for (const it of items) {
+        // La mercancía de esta compra sale del inventario
+        // (el costo promedio ponderado queda como está: no se puede deshacer el promedio)
+        if (it.modelo_id) await run('UPDATE modelos SET stock = stock - ? WHERE id = ?', it.cantidad, it.modelo_id);
+      }
+      await run('DELETE FROM compra_items WHERE compra_id = ?', c.id);
+      await run('DELETE FROM compras WHERE id = ?', c.id);
+    });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
 });
 
 /* ---------- Capital del dueño ---------- */
@@ -149,6 +172,15 @@ router.post('/capital', async (req, res) => {
   const id = (await run('INSERT INTO capital (fecha,tipo,monto,nota) VALUES (?,?,?,?)',
     leerParam(req, 'fecha', hoy()), tipo, monto, leerParam(req, 'nota').slice(0, 200))).lastInsertRowid;
   res.json({ ok: true, id });
+});
+
+/* ---------- Eliminar movimiento de capital (pide la clave) ---------- */
+router.post('/capital/:id/eliminar', exigePin, async (req, res) => {
+  if (!/^\d+$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe' });
+  const k = await get('SELECT * FROM capital WHERE id = ?', req.params.id);
+  if (!k) return res.status(404).json({ error: 'No existe' });
+  await run('DELETE FROM capital WHERE id = ?', k.id);
+  res.json({ ok: true });
 });
 
 /* ---------- Reporte PDF del período ---------- */
