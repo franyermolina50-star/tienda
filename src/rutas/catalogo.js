@@ -31,11 +31,16 @@ router.get('/catalogo', async (req, res) => {
   sql += ' ORDER BY nombre';
   const modelos = (await all(sql, ...params)).map(filaModelo);
   // El valor del inventario cuenta TODOS los modelos activos (no solo los filtrados)
-  const todos = await all('SELECT precio, stock FROM modelos WHERE activo = 1');
-  const totalValor = todos.reduce((a, m) => a + (Number(m.precio) || 0) * (Number(m.stock) || 0), 0);
+  const todos = await all('SELECT precio, costo, stock FROM modelos WHERE activo = 1');
+  let totalValor = 0, totalGanancia = 0;
+  for (const m of todos) {
+    const p = Number(m.precio) || 0, c = Number(m.costo) || 0, s = Number(m.stock) || 0;
+    totalValor += p * s;
+    totalGanancia += (p - c) * s;   // ganancia si se vende todo el stock
+  }
   await render(req, res, 'catalogo', {
     titulo: 'Catálogo', activo: 'catalogo', modelos, q, filtro, cat,
-    cats: cats.map(c => c.categoria), totalValor, cfg: await cfgTodo(),
+    cats: cats.map(c => c.categoria), totalValor, totalGanancia, cfg: await cfgTodo(),
     hoy: hoy(), money, fechaLargo
   });
 });

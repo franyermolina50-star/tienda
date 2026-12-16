@@ -46,6 +46,14 @@
         <div class="hint">Si compras por proveedor, registra la compra y el costo se calcula solo.</div></div>
     </div>
 
+    <!-- Ganancia al instante: precio − costo -->
+    <div class="live-gan" id="gan-live">
+      <span>Ganancia por unidad</span>
+      <b id="gan-u">$ 0</b>
+      <span>· de todo el stock</span>
+      <b id="gan-s">$ 0</b>
+    </div>
+
     <div class="row">
       <div class="field"><label>Unidades en stock</label>
         <input class="input" id="stock" inputmode="numeric" value="<%= modelo ? modelo.stock : 0 %>"></div>
@@ -145,6 +153,17 @@
     $('prev').innerHTML = '<span>Foto quitada. Toca para elegir otra.</span>';
     inputFoto.value = '';
   };
+
+  /* Ganancia en vivo: precio − costo (y de todo el stock) */
+  const actGan = () => {
+    const p = aEntero($('precio').value), c = aEntero($('costo').value), s = aEntero($('stock').value);
+    const u = p - c;
+    $('gan-u').textContent = fmt(u);
+    $('gan-s').textContent = fmt(u * s);
+    $('gan-live').classList.toggle('mal', u < 0);
+  };
+  ['precio', 'costo', 'stock'].forEach(campo => $(campo).addEventListener('input', actGan));
+  actGan();
 
   /* Guardar */
   $('guardar').onclick = async () => {

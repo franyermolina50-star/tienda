@@ -1,7 +1,8 @@
 <div class="page-head">
   <div>
     <h1>Catálogo</h1>
-    <p><%= modelos.length %> modelos · valor en inventario <%= money(totalValor) %></p>
+    <p><%= modelos.length %> modelos · valor en inventario <%= money(totalValor) %> ·
+      <b style="color:var(--verde)">ganancia en stock <%= money(totalGanancia) %></b></p>
   </div>
   <a class="btn" href="/catalogo/nuevo">+ Nuevo modelo</a>
 </div>
@@ -56,6 +57,14 @@
               <span class="badge <%= m.stock <= 0 ? 'bad' : (m.stock <= m.stock_min ? 'warn' : 'ok') %>">
                 <%= m.stock <= 0 ? 'Agotado' : m.stock + ' und' %></span>
               <span class="tiny muted">costo <%= money(m.costo) %></span>
+            </div>
+            <%
+              var ganU = m.precio - m.costo;          // ganancia por unidad
+              var ganT = ganU * m.stock;              // ganancia de todo el stock
+            %>
+            <div class="gan<%= ganU < 0 ? ' mal' : '' %>">
+              <span>Ganancia <%= money(ganU) %> c/u</span>
+              <b><%= money(ganT) %></b>
             </div>
           </div>
         </a>
