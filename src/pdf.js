@@ -23,7 +23,7 @@ function aBuffer(doc) {
 function linea(doc, x1, y, x2, color = LINEA, w = 1) {
   doc.save().strokeColor(color).lineWidth(w).moveTo(x1, y).lineTo(x2, y).stroke().restore();
 }
-async function encabezadoTienda(doc, cfg, numero) {
+async function encabezadoTienda(doc, cfg, numero, etiqueta) {
   const x = doc.page.margins.left;
   const der = doc.page.width - doc.page.margins.right;
   const foto = cfg.logo ? await leerFoto(cfg.logo) : null;
@@ -40,7 +40,7 @@ async function encabezadoTienda(doc, cfg, numero) {
     .text([cfg.lema, cfg.direccion, cfg.telefono, cfg.nit ? 'NIT ' + cfg.nit : ''].filter(Boolean).join('  ·  '),
       textoX, y + 18, { width: 320 });
   doc.fillColor(TINTA).font('Helvetica-Bold').fontSize(9)
-    .text(numero ? 'RECIBO DE VENTA' : 'REPORTE FINANCIERO', der - 160, y - 2, { width: 160, align: 'right' });
+    .text(etiqueta || (numero ? 'RECIBO DE VENTA' : 'REPORTE FINANCIERO'), der - 160, y - 2, { width: 160, align: 'right' });
   if (numero) {
     doc.fillColor(GRIS).font('Helvetica').fontSize(8)
       .text('No. ' + String(numero).padStart(5, '0'), der - 160, y + 12, { width: 160, align: 'right' });
@@ -230,4 +230,95 @@ async function reporte(datos, cfg) {
   return aBuffer(doc);
 }
 
-module.exports = { recibo, reporte };
+/* ---------------- Historial de pagos a socios ---------------- */
+async function pagosSocios(datos, cfg) {
+  const doc = crear();
+  doc.info.Title = 'Pagos a socios';
+  const x = doc.page.margins.left;
+  const der = doc.page.width - doc.page.margins.right;
+  const ancho = der - x;
+
+  let y = await encabezadoTienda(doc, cfg, null, 'PAGOS A SOCIOS');
+  linea(doc, x, y - 12, der, TINTA, 1.5);
+
+  doc.fillColor(TINTA).font('Helvetica-Bold').fontSize(14)
+    .text('Pagos a socios', x, y);
+  doc.fillColor(GRIS).font('Helvetica').fontSize(9.5)
+    .text('Reparto de ganancias · generado el ' + fechaLargo(new Date().toISOString().slice(0, 10)), x, y + 20);
+  y += 46;
+
+  // Resumen por persona (columnas alineadas al margen derecho de la hoja)
+  const cSoc = x + 8;      // nombre
+  const cPct = x + 178;    // %        (derecha en x+228)
+  const cCor = x + 228;    // corresponde (derecha en x+318)
+  const cPag = x + 318;    // pagado     (derecha en x+408)
+  const cPen = x + 408;    // pendiente  (derecha en x+495 = der)
+
+  doc.rect(x, y, ancho, 22).fill(CLARO);
+  doc.fillColor(GRIS).font('Helvetica-Bold').fontSize(7.5);
+  doc.text('SOCIO', cSoc, y + 7, { width: 170 });
+  doc.text('PART.', cPct, y + 7, { width: 50, align: 'right' });
+  doc.text('CORRESPONDE', cCor, y + 7, { width: 90, align: 'right' });
+  doc.text('PAGADO', cPag, y + 7, { width: 90, align: 'right' });
+  doc.text('PENDIENTE', cPen, y + 7, { width: 87, align: 'right' });
+  y += 32;
+
+  doc.font('Helvetica').fontSize(9.5);
+  datos.socios.forEach(s => {
+    if (y > 720) { doc.addPage(); y = 60; }
+    doc.fillColor(TINTA).font('Helvetica-Bold').text(s.nombre, cSoc, y, { width: 170 });
+    doc.font('Helvetica').text(s.porcentaje + '%', cPct, y, { width: 50, align: 'right' });
+    doc.text(moneyPlain(s.corresponde), cCor, y, { width: 90, align: 'right' });
+    doc.font('Helvetica-Bold').text(moneyPlain(s.total), cPag, y, { width: 90, align: 'right' });
+    doc.font('Helvetica')
+      .fillColor(s.pendiente > 0 ? '#b91c1c' : GRIS)
+      .text(moneyPlain(s.pendiente), cPen, y, { width: 87, align: 'right' });
+    y += 24;
+    linea(doc, x, y - 6, der);
+  });
+
+  // Totales
+  y += 6;
+  doc.fillColor(GRIS).font('Helvetica').fontSize(9.5)
+    .text('Total pagado', cSoc, y, { width: 250 });
+  doc.fillColor(TINTA).font('Helvetica-Bold').fontSize(11)
+    .text('$ ' + moneyPlain(datos.totalGeneral), cPag, y, { width: 90, align: 'right' });
+  y += 26;
+  doc.fillColor(GRIS).font('Helvetica').fontSize(9)
+    .text('Utilidad de la tienda (histórica): $ ' + moneyPlain(datos.utilidad) +
+      '  ·  Reparto asignado: ' + datos.totalPct + '%', x, y, { width: ancho });
+  y += 34;
+
+  // Detalle de cada persona
+  datos.socios.forEach(s => {
+    if (!s.pagos.length) return;
+    if (y > 660) { doc.addPage(); y = 60; }
+    doc.fillColor(GRIS).font('Helvetica-Bold').fontSize(7.5)
+      .text(('PAGOS DE ' + s.nombre).toUpperCase(), x, y, { characterSpacing: 0.4 });
+    y += 16;
+    s.pagos.forEach(p => {
+      if (y > 730) { doc.addPage(); y = 60; }
+      doc.fillColor(TINTA).font('Helvetica').fontSize(9)
+        .text(fechaLargo(p.fecha), cSoc, y, { width: 110 });
+      doc.fillColor(GRIS).text(p.nota || '', x + 125, y, { width: 240 });
+      doc.fillColor(TINTA).font('Helvetica-Bold')
+        .text('$ ' + moneyPlain(p.monto), x + ancho - 110, y, { width: 110, align: 'right' });
+      y += 18;
+      linea(doc, x, y - 5, der);
+    });
+    y += 14;
+  });
+
+  if (!datos.socios.some(s => s.pagos.length)) {
+    doc.fillColor(GRIS).font('Helvetica').fontSize(9.5)
+      .text('Todavía no se han registrado pagos.', x, y, { width: ancho });
+  }
+
+  doc.fillColor(GRIS).font('Helvetica').fontSize(7.5)
+    .text('Documento generado el ' + fechaLargo(new Date().toISOString().slice(0, 10)) + ' · ' + (cfg.nombre_tienda || ''),
+      x, doc.page.height - 62, { width: ancho, align: 'center' });
+
+  return aBuffer(doc);
+}
+
+module.exports = { recibo, reporte, pagosSocios };

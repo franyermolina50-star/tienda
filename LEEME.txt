@@ -54,6 +54,18 @@ FINANZAS  →  Aquí está tu contabilidad:
                margen de ganancia.
              · Reporte PDF del período y archivo CSV.
 
+SOCIOS  →  Lista de personas (viene con Carmen y Frayer, las puedes
+             editar o borrar y puedes agregar más). Aquí registras
+             los pagos que les haces con fecha, monto y nota, y ves
+             cuánto le has pagado a cada uno en total.
+             Cada persona tiene un % de reparto: el programa calcula
+             cuánto le corresponde de la utilidad y cuánto te falta
+             por pagarle. Si los % no suman 100 avisa.
+             Puedes descargar el historial en PDF o en CSV.
+             Es solo un registro de reparto: NO toca tus ventas,
+             tu utilidad ni tu caja. En Finanzas verás un recuadro
+             "Pagado a socios" con lo del período.
+
 CONFIGURACIÓN  →  Nombre de tu tienda, logo, teléfono, dirección,
              texto del pie del recibo, cambio de PIN y respaldo.
 

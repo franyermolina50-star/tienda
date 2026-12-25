@@ -136,7 +136,21 @@ async function movimientosRecientes(limite = 8) {
     .slice(0, limite);
 }
 
+/* Pagos a socios en un período (solo registro: no toca la contabilidad) */
+async function pagosSocios(desde, hasta) {
+  const detalle = await all(`
+    SELECT s.nombre, IFNULL(SUM(p.monto),0) AS monto, COUNT(*) AS pagos
+    FROM pagos_socio p
+    JOIN socios s ON s.id = p.socio_id
+    WHERE substr(p.fecha,1,10) BETWEEN ? AND ?
+    GROUP BY s.nombre ORDER BY monto DESC`, desde, hasta);
+  return {
+    detalle: detalle.map(r => ({ ...r, monto: n(r.monto), pagos: n(r.pagos) })),
+    total: detalle.reduce((a, r) => a + n(r.monto), 0)
+  };
+}
+
 module.exports = {
   resumenPeriodo, posicion, utilidadHistorica, porPrenda, topModelos,
-  flujoCaja, inventario, movimientosRecientes, n
+  flujoCaja, inventario, movimientosRecientes, pagosSocios, n
 };

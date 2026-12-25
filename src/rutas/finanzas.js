@@ -25,6 +25,7 @@ async function datos(rango) {
     prendas: await fin.porPrenda(rango.desde, rango.hasta),
     top: await fin.topModelos(rango.desde, rango.hasta, 5),
     inventario: await fin.inventario(),
+    pagosSocios: await fin.pagosSocios(rango.desde, rango.hasta),
     movimientos: await fin.movimientosRecientes(8)
   };
 }

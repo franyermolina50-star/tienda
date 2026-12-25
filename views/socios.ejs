@@ -1,0 +1,215 @@
+<div class="page-head">
+  <div>
+    <h1>Socios</h1>
+    <p>Las ganancias que le has pagado a cada persona. Solo registro: no afecta tus ventas ni tu utilidad.</p>
+  </div>
+  <div class="flex gap-s">
+    <a class="btn ghost" href="/socios.pdf">Descargar PDF</a>
+    <a class="btn ghost" href="/socios.csv">Descargar CSV</a>
+  </div>
+</div>
+
+<div class="grid g4 mb" style="align-items:start">
+  <div class="card">
+    <div class="list">
+      <div class="li"><div class="ic">👥</div>
+        <div class="tx"><b>Personas</b><span>en la lista</span></div>
+        <div class="amt"><%= socios.length %></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="list">
+      <div class="li"><div class="ic">💵</div>
+        <div class="tx"><b>Pagado este mes</b><span><%= hoy.slice(0, 7) %></span></div>
+        <div class="amt"><%= money(ultimoMes) %></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="list">
+      <div class="li"><div class="ic">🧮</div>
+        <div class="tx"><b>Pagado en total</b><span>histórico</span></div>
+        <div class="amt"><%= money(totalGeneral) %></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="list">
+      <div class="li"><div class="ic">📈</div>
+        <div class="tx"><b>Utilidad de la tienda</b><span>ganancia acumulada</span></div>
+        <div class="amt" style="color:<%= utilidad >= 0 ? 'var(--verde)' : 'var(--rojo)' %>"><%= money(utilidad) %></div></div>
+    </div>
+  </div>
+</div>
+
+<% if (socios.length && totalPct !== 100) { %>
+  <div class="err-box mb" style="background:#fff7e6;color:#92600a">
+    Los porcentajes suman <%= totalPct %>%. Deberían sumar 100% para que el reparto sea correcto.
+  </div>
+<% } %>
+
+<div class="grid g2" style="align-items:start">
+
+  <% socios.forEach(function(s){ %>
+  <div class="card">
+    <div class="card-head">
+      <h2 id="nom-<%= s.id %>"><%= s.nombre %></h2>
+      <div class="flex gap-s">
+        <button class="icon-btn" data-edit="<%= s.id %>" data-nombre="<%= s.nombre %>" title="Cambiar nombre">✎</button>
+        <button class="icon-btn" data-delsoc="<%= s.id %>" title="Eliminar persona">✕</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field"><label>% de reparto</label>
+        <input class="input" id="p-<%= s.id %>" inputmode="numeric" value="<%= s.porcentaje %>"></div>
+      <div class="field">&nbsp;
+        <button class="btn sm block" id="p-btn-<%= s.id %>" data-pct="<%= s.id %>">Guardar %</button></div>
+    </div>
+
+    <div class="list mb">
+      <div class="li"><div class="ic">🎯</div>
+        <div class="tx"><b>Te corresponde</b><span><%= s.porcentaje %>% de <%= money(utilidad) %></span></div>
+        <div class="amt"><%= money(s.corresponde) %></div></div>
+      <div class="li"><div class="ic">💰</div>
+        <div class="tx"><b>Pagado</b><span><%= s.pagos.length %> pago<%= s.pagos.length === 1 ? '' : 's' %><%= s.ultimo ? ' · último el ' + s.ultimo : '' %></span></div>
+        <div class="amt"><%= money(s.total) %></div></div>
+      <div class="li"><div class="ic"><%= s.pendiente > 0 ? '⏳' : '✅' %></div>
+        <div class="tx"><b><%= s.pendiente > 0 ? 'Te falta por pagar' : 'Al día' %></b>
+          <span>corresponde − pagado</span></div>
+        <div class="amt" style="color:<%= s.pendiente > 0 ? 'var(--rojo)' : 'var(--verde)' %>"><%= money(Math.abs(s.pendiente)) %></div></div>
+    </div>
+
+    <div class="card-head"><h2>Registrar pago</h2></div>
+    <div class="row">
+      <div class="field"><label>Fecha</label>
+        <input class="input" type="date" id="f-fecha-<%= s.id %>" value="<%= hoy %>"></div>
+      <div class="field"><label>Monto (COP) *</label>
+        <input class="input" id="f-monto-<%= s.id %>" inputmode="numeric" placeholder="100000"></div>
+    </div>
+    <div class="field"><label>Nota</label>
+      <input class="input" id="f-nota-<%= s.id %>" placeholder="Ej: reparto de utilidades"></div>
+    <div class="err-box hidden" id="f-error-<%= s.id %>"></div>
+    <button class="btn block" id="f-guardar-<%= s.id %>" data-pago="<%= s.id %>">Guardar pago</button>
+
+    <div class="divider"></div>
+    <% if (!s.pagos.length) { %>
+      <div class="empty"><div class="big">🪙</div>Todavía no le has pagado nada.</div>
+    <% } else { %>
+      <div class="list">
+        <% s.pagos.forEach(function(p){ %>
+          <div class="li">
+            <div class="ic">+</div>
+            <div class="tx"><b><%= money(p.monto) %></b>
+              <span><%= p.fecha_largo %><%= p.nota ? ' · ' + p.nota : '' %></span></div>
+            <button class="icon-btn" data-delpago="<%= p.id %>" title="Eliminar pago">✕</button>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+  <% }) %>
+
+  <div class="card">
+    <div class="card-head"><h2>Agregar persona</h2></div>
+    <p class="tiny muted" style="margin-top:-6px">Agrega a quien quieras llevar en la lista de repartos.</p>
+    <div class="field"><label>Nombre *</label>
+      <input class="input" id="n-nombre" placeholder="Ej: Carmen"></div>
+    <div class="field"><label>% de reparto</label>
+      <input class="input" id="n-pct" inputmode="numeric" placeholder="50">
+      <div class="hint">Puedes dejarlo en 0 y definirlo después.</div></div>
+    <div class="err-box hidden" id="n-error"></div>
+    <button class="btn lg block" id="n-guardar">Agregar a la lista</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  /* ===== Registrar pago ===== */
+  document.querySelectorAll('[data-pago]').forEach(b => {
+    b.onclick = async () => {
+      const id = b.dataset.pago;
+      const err = $('f-error-' + id); err.classList.add('hidden');
+      const btn = $('f-guardar-' + id); btn.disabled = true;
+      try {
+        await api('/socios/' + id + '/pagos', {
+          fecha: $('f-fecha-' + id).value,
+          monto: aEntero($('f-monto-' + id).value),
+          nota: $('f-nota-' + id).value
+        });
+        toast('Pago registrado');
+        location.reload();
+      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+    };
+  });
+
+  /* ===== Porcentaje de reparto ===== */
+  document.querySelectorAll('[data-pct]').forEach(b => {
+    b.onclick = async () => {
+      const id = b.dataset.pct;
+      try {
+        await api('/socios/' + id + '/porcentaje', { porcentaje: aEntero($('p-' + id).value) });
+        toast('Porcentaje guardado');
+        location.reload();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+
+  /* ===== Cambiar nombre ===== */
+  document.querySelectorAll('[data-edit]').forEach(b => {
+    b.onclick = async () => {
+      const actual = b.dataset.nombre;
+      const nuevo = prompt('Nuevo nombre:', actual);
+      if (nuevo === null) return;
+      if (!nuevo.trim()) { toast('El nombre no puede quedar vacío', true); return; }
+      if (nuevo.trim() === actual) return;
+      try {
+        await api('/socios/' + b.dataset.edit + '/editar', { nombre: nuevo.trim() });
+        toast('Nombre actualizado');
+        location.reload();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+
+  /* ===== Eliminar pago (pide la clave) ===== */
+  document.querySelectorAll('[data-delpago]').forEach(b => {
+    b.onclick = async () => {
+      const ok = await eliminarConClave('Eliminar pago',
+        'Se quitará este pago del historial. Escribe tu clave para confirmar.',
+        '/pagos/' + b.dataset.delpago + '/eliminar', {});
+      if (!ok) return;
+      toast('Pago eliminado');
+      location.reload();
+    };
+  });
+
+  /* ===== Eliminar persona (pide la clave) ===== */
+  document.querySelectorAll('[data-delsoc]').forEach(b => {
+    b.onclick = async () => {
+      const ok = await eliminarConClave('Eliminar persona',
+        'Se borrará esta persona y todo su historial de pagos. Escribe tu clave para confirmar.',
+        '/socios/' + b.dataset.delsoc + '/eliminar', {});
+      if (!ok) return;
+      toast('Persona eliminada');
+      location.reload();
+    };
+  });
+
+  /* ===== Agregar persona ===== */
+  if ($('n-guardar')) {
+    $('n-guardar').onclick = async () => {
+      const err = $('n-error'); err.classList.add('hidden');
+      const btn = $('n-guardar'); btn.disabled = true;
+      try {
+        await api('/socios', {
+          nombre: $('n-nombre').value,
+          porcentaje: aEntero($('n-pct').value)
+        });
+        toast('Persona agregada');
+        location.reload();
+      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; }
+    };
+  }
+})();
+</script>

@@ -55,6 +55,7 @@ app.use('/', require('./src/rutas/inicio'));
 app.use('/', require('./src/rutas/catalogo'));
 app.use('/', require('./src/rutas/ventas'));
 app.use('/', require('./src/rutas/finanzas'));
+app.use('/', require('./src/rutas/socios'));
 app.use('/', require('./src/rutas/config'));
 
 // 404

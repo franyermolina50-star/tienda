@@ -140,6 +140,16 @@
       <div class="li"><div class="ic">%</div>
         <div class="tx"><b>Retorno sobre tu inversión</b><span>utilidad ÷ capital aportado</span></div>
         <div class="amt"><%= Math.round(d.roi * 10) / 10 %>%</div></div>
+      <div class="li"><div class="ic">👥</div>
+        <div class="tx"><b>Pagado a socios</b>
+          <span>solo registro · no baja la caja · <a href="/socios">ver detalle</a></span></div>
+        <div class="amt"><%= money(d.pagosSocios.total) %></div></div>
+      <% d.pagosSocios.detalle.forEach(function(p){ %>
+        <div class="li" style="padding-left:26px">
+          <div class="tx"><b style="font-weight:500"><%= p.nombre %></b>
+            <span><%= p.pagos %> pago<%= p.pagos === 1 ? '' : 's' %> en el período</span></div>
+          <div class="amt" style="font-weight:600"><%= money(p.monto) %></div></div>
+      <% }) %>
     </div>
   </div>
 </div>
